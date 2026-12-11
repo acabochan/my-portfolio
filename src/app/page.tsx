@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import Navbar from "@/components/navbar";
 import Image from "next/image";
 import HoverWord from "@/components/HoverWord";
-import IntroSection from "@/components/IntroSection";
 
 type Card = {
   id: "about" | "code" | "art";
@@ -74,10 +73,6 @@ const DiceHomepage = () => {
 
   // which preview image to show (rarely changes, OK as state)
   const [hoverPreviewSrc, setHoverPreviewSrc] = useState<string>("/about_me.gif");
-
-  // kept because your HoverWord expects it; you can use these later if desired
-  const [isDevLabelHover, setIsDevLabelHover] = useState(false);
-  const [isArtistLabelHover, setIsArtistLabelHover] = useState(false);
 
   const cards: Card[] = useMemo(
     () => [
@@ -737,16 +732,6 @@ const DiceHomepage = () => {
         >
           <HoverWord
             text="Developer"
-            onHoverChange={setIsDevLabelHover}
-            bubbleSide="right"
-            bubbleItems={[
-              "machine learning",
-              "tool development",
-              "computer graphics",
-              "XR/VR",
-              "creative coding",
-              "systems",
-            ] as const}
             style={{
               fontSize: "72px",
               fontWeight: "normal",
@@ -817,9 +802,6 @@ const DiceHomepage = () => {
 
           <HoverWord
             text="Artist"
-            onHoverChange={setIsArtistLabelHover}
-            bubbleSide="left"
-            bubbleItems={["UI/UX", "book design", "product design", "printed ephemera", "risograph", "web art"] as const}
             style={{
               fontSize: "72px",
               fontWeight: "normal",
@@ -880,19 +862,6 @@ const DiceHomepage = () => {
 
       </div>
 
-      {/* BELOW THE HERO */}
-      <div
-        style={{
-          width: "100%",
-          display: "flex",
-          justifyContent: "center",
-          backgroundColor: "#f2ede7",
-        }}
-      >
-        <div>
-          <IntroSection />
-        </div>
-      </div>
     </div>
   );
 };

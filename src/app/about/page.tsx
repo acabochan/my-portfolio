@@ -216,6 +216,11 @@ useEffect(() => {
         {/* Right side */}
         <div className="px-5 py-8 md:w-[60%] md:overflow-y-auto md:px-8 md:py-12 lg:px-16">
           <div style={{ maxWidth: "750px" }}>
+            <nav aria-label="Social media" className="mb-4 flex flex-wrap gap-x-5 gap-y-2 text-[#d55555]">
+              <a className="underline underline-offset-4" href="https://github.com/acabochan8/85">GitHub</a>
+              <a className="underline underline-offset-4" href="https://www.linkedin.com/in/andreacabochan/">LinkedIn</a>
+              <a className="underline underline-offset-4" href="https://www.instagram.com/_duendie/">Instagram</a>
+            </nav>
             {sections.map((section) => (
               <div key={section.id} style={{ marginBottom: "2rem" }}>
                 <button
