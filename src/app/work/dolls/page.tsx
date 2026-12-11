@@ -24,7 +24,7 @@ const dolls = [
   { width: 2858, height: 3811 },
 ].map((image, index) => ({
   ...image,
-  src: `/my-portfolio/images/dolls/dolls_${index + 1}.png`,
+  src: `/images/dolls/dolls_${index + 1}.png`,
   alt: `Let's Play Dolls print ${index + 1}`,
 }));
 

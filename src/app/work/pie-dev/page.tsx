@@ -4,15 +4,15 @@ import Navbar from "@/components/navbar";
 const games = [
   {
     title: "Absolute Momentum",
-    video: "/my-portfolio/absolute-momentum.mp4",
+    video: "/absolute-momentum.mp4",
   },
   {
     title: "Wizard Tower",
-    video: "/my-portfolio/wizard-tower.mp4",
+    video: "/wizard-tower.mp4",
   },
   {
     title: "Stick It Up",
-    video: "/my-portfolio/stick-it-up.mp4",
+    video: "/stick-it-up.mp4",
   },
 ];
 

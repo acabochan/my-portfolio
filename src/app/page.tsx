@@ -87,7 +87,7 @@ const DiceHomepage = () => {
         icon: "👤",
         color: "#f4a261",
         route: "/about",
-        preview: "/my-portfolio/about_me.gif",
+        preview: "/about_me.gif",
       },
       {
         id: "code",
@@ -95,7 +95,7 @@ const DiceHomepage = () => {
         icon: "</>",
         color: "#e76f51",
         route: "/work?filter=code",
-        preview: "/my-portfolio/code.png",
+        preview: "/code.png",
       },
       {
         id: "art",
@@ -103,7 +103,7 @@ const DiceHomepage = () => {
         icon: "✨",
         color: "#2a9d8f",
         route: "/work?filter=art",
-        preview: "/my-portfolio/art.gif",
+        preview: "/art.gif",
       },
     ],
     []
@@ -763,7 +763,7 @@ const DiceHomepage = () => {
             }}
           >
             <Image
-              src="/my-portfolio/pix_cursor.png"
+              src="/pix_cursor.png"
               alt=""
               width={90}
               height={90}
@@ -802,7 +802,7 @@ const DiceHomepage = () => {
             }}
           >
             <Image
-              src="/my-portfolio/pix_star.png"
+              src="/pix_star.png"
               alt=""
               width={90}
               height={90}

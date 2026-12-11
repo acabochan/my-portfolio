@@ -1,7 +1,5 @@
 import type { NextConfig } from "next";
 
-const repo = "my-portfolio";
-
 const nextConfig: NextConfig = {
   output: "export",
 
@@ -9,10 +7,6 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
-
-  // Required for GitHub Pages project sites
-  basePath: `/${repo}`,
-  assetPrefix: `/${repo}/`,
 };
 
 export default nextConfig;

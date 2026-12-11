@@ -54,7 +54,7 @@ export default function Work() {
       description:
         "An interactive learning application that helps users practice ASL fingerspelling",
       category: "code",
-      image: "/my-portfolio/images/ASL_ABC.png",
+      image: "/images/ASL_ABC.png",
       tech: ["React", "Next.js", "TypeScript"],
       link: "https://github.com/trinchngk/OOP-Final",
     },
@@ -63,7 +63,7 @@ export default function Work() {
       title: "Can I Dance Too? (Pwede rin ba akong sumayaw?)",
       description: "A book.",
       category: "art",
-      image: "/my-portfolio/images/cover.png",
+      image: "/images/cover.png",
     },
     {
       id: 22,
@@ -71,7 +71,7 @@ export default function Work() {
       description:
         "Gameplay development and programming for PIE Dev, an indie game studio.",
       category: "code",
-      image: "/my-portfolio/pie-dev.png",
+      image: "/pie-dev.png",
       tech: ["Game Development", "Gameplay Programming"],
       link: "/work/pie-dev",
     },
@@ -81,7 +81,7 @@ export default function Work() {
       description:
         "An XR training simulation in Xcode using RealityKit and Swift for Apple Vision Pro, designed to replicate vascular catheterization procedures in a 3D immersive environment",
       category: "code",
-      image: "/my-portfolio/images/angio.png",
+      image: "/images/angio.png",
       tech: ["Swift", "RealityKit", "Xcode"],
       link: "https://www.linkedin.com/feed/update/urn:li:activity:7401239328380620800/",
     },
@@ -90,7 +90,7 @@ export default function Work() {
       title: "Manananggal",
       description: "A zine.",
       category: "art",
-      image: "/my-portfolio/images/Andrea_Cover.jpeg",
+      image: "/images/Andrea_Cover.jpeg",
       link: "/work/manananggal",
     },
     {
@@ -99,7 +99,7 @@ export default function Work() {
       description:
         "Built with a team of four during Brown University's 24-hour hackathon, Play2Learn provides educational mini-games and quizzes across a variety of subjects.",
       category: "code",
-      image: "/my-portfolio/images/Play2Learn.png",
+      image: "/images/Play2Learn.png",
       tech: ["JavaScript", "React", "Firebase"],
       link: "https://github.com/aprameyak/play2learn?tab=readme-ov-file",
     },
@@ -108,7 +108,7 @@ export default function Work() {
       title: "Sigarilyo",
       description: "A zine.",
       category: "art",
-      image: "/my-portfolio/images/sigarilyo.gif",
+      image: "/images/sigarilyo.gif",
       link: "/work/sigarilyo",
     },
     {
@@ -116,7 +116,7 @@ export default function Work() {
       title: "What Are Your Thoughts on Jollibee?",
       description: "A riso printed book with a screen printed container.",
       category: "art",
-      image: "/my-portfolio/images/peach_mango_pie.gif",
+      image: "/images/peach_mango_pie.gif",
     },
     {
       id: 4,
@@ -124,7 +124,7 @@ export default function Work() {
       description:
         "A user-friendly scheduling and community web application designed for LGBTQ+ senior housing residents.",
       category: "code",
-      image: "/my-portfolio/images/LGBTQ.png",
+      image: "/images/LGBTQ.png",
       tech: ["React", "Node.js", "PostgreSQL"],
       link: "https://lgbtq-senior-housing.vercel.app/",
     },
@@ -133,7 +133,7 @@ export default function Work() {
       title: "Thanks For Resisting",
       description: "Screenprinted plastic bags dispersed",
       category: "art",
-      image: "/my-portfolio/images/ThankYou.jpg",
+      image: "/images/ThankYou.jpg",
     },
     {
       id: 5,
@@ -141,7 +141,7 @@ export default function Work() {
       description:
         "A deep learning project focused on suppressing background noise from speech signals using a CNN-LSTM model.",
       category: "code",
-      image: "/my-portfolio/images/matlab.png",
+      image: "/images/matlab.png",
       tech: ["MATLAB", "Deep Learning", "CNN-LSTM"],
       link: "https://github.com/BTTAI-9/Team-9",
     },
@@ -150,7 +150,7 @@ export default function Work() {
       title: "Illustrations",
       description: "Illustrations",
       category: "art",
-      image: "/my-portfolio/images/self_destruction.png",
+      image: "/images/self_destruction.png",
       link: "/work/illustrations",
     },
     {
@@ -158,7 +158,7 @@ export default function Work() {
       title: "Print Experiments",
       description: "Print experiments",
       category: "art",
-      image: "/my-portfolio/images/print_4.png",
+      image: "/images/print_4.png",
       link: "/work/print-experiments",
     },
     {
@@ -167,7 +167,7 @@ export default function Work() {
       description:
         "A point and click detective game set in a sci fi world designed to teach kids how to think critically for false information.",
       category: "code",
-      image: "/my-portfolio/images/trial.png",
+      image: "/images/trial.png",
       tech: ["Unity", "C#", "Ink"],
       link: "https://duwendie.itch.io/trial-error",
     },
@@ -176,7 +176,7 @@ export default function Work() {
       title: "Lets Play Dolls",
       description: "Riso printed paper doll booklet",
       category: "art",
-      image: "/my-portfolio/images/dolls_thumbnail.gif",
+      image: "/images/dolls_thumbnail.gif",
       link: "/work/dolls",
     },
     {
@@ -185,7 +185,7 @@ export default function Work() {
       description:
         "Led as the product and design manager for the redesign and implementation of Good Samaritan Shelter's website and implemented a searchable database of services",
       category: "code",
-      image: "/my-portfolio/images/goodsam.png",
+      image: "/images/goodsam.png",
       tech: ["WordPress", "PHP", "JavaScript"],
       link: "https://www.goodsamaritanshelter.org/",
     },
@@ -194,7 +194,7 @@ export default function Work() {
       title: "Rooted",
       description: "First-place winner at the Tufts Producthon—a platform connecting people with local volunteer opportunities.",
       category: "art",
-      image: "/my-portfolio/images/root.png",
+      image: "/images/root.png",
       link: "/work/rooted",
     },
     {
@@ -202,7 +202,7 @@ export default function Work() {
       title: "Women In Tech Brand Design",
       description: "App design",
       category: "art",
-      image: "/my-portfolio/images/WIT.png",
+      image: "/images/WIT.png",
       link: "https://www.tuftswit.com/",
     },
   ];

@@ -35,7 +35,7 @@ export default function RootedPage() {
           preload="metadata"
           playsInline
         >
-          <source src="/my-portfolio/RootedUI.mp4" type="video/mp4" />
+          <source src="/RootedUI.mp4" type="video/mp4" />
           Your browser does not support embedded video.
         </video>
 

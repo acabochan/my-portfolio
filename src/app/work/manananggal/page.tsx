@@ -6,18 +6,18 @@ import { useState } from "react";
 import Navbar from "@/components/navbar";
 
 const spreads = [
-  { src: "/my-portfolio/images/Andrea_Spread1.jpg", width: 4316, height: 2788 },
-  { src: "/my-portfolio/images/Andrea_Spread2.jpg", width: 4249, height: 2784 },
-  { src: "/my-portfolio/images/Andrea_Spread3.jpeg", width: 2876, height: 1849 },
-  { src: "/my-portfolio/images/Andrea_Spread4.jpeg", width: 2896, height: 1872 },
-  { src: "/my-portfolio/images/Andrea_Spread5.jpeg", width: 2841, height: 1844 },
-  { src: "/my-portfolio/images/Andrea_Spread6.jpeg", width: 2783, height: 1845 },
-  { src: "/my-portfolio/images/Andrea_Spread7.jpeg", width: 2885, height: 1882 },
-  { src: "/my-portfolio/images/Andrea_Spread8.jpeg", width: 2866, height: 1880 },
+  { src: "/images/Andrea_Spread1.jpg", width: 4316, height: 2788 },
+  { src: "/images/Andrea_Spread2.jpg", width: 4249, height: 2784 },
+  { src: "/images/Andrea_Spread3.jpeg", width: 2876, height: 1849 },
+  { src: "/images/Andrea_Spread4.jpeg", width: 2896, height: 1872 },
+  { src: "/images/Andrea_Spread5.jpeg", width: 2841, height: 1844 },
+  { src: "/images/Andrea_Spread6.jpeg", width: 2783, height: 1845 },
+  { src: "/images/Andrea_Spread7.jpeg", width: 2885, height: 1882 },
+  { src: "/images/Andrea_Spread8.jpeg", width: 2866, height: 1880 },
 ];
 
 const pages = [
-  { src: "/my-portfolio/images/Andrea_Cover.jpeg", width: 3022, height: 1971 },
+  { src: "/images/Andrea_Cover.jpeg", width: 3022, height: 1971 },
   ...spreads,
 ];
 

@@ -7,25 +7,25 @@ import Navbar from "@/components/navbar";
 
 const prints = [
   {
-    src: "/my-portfolio/images/print_1.png",
+    src: "/images/print_1.png",
     width: 2858,
     height: 3811,
     alt: "Print experiment 1",
   },
   {
-    src: "/my-portfolio/images/print_2.jpg",
+    src: "/images/print_2.jpg",
     width: 4820,
     height: 3309,
     alt: "Print experiment 2",
   },
   {
-    src: "/my-portfolio/images/print_3.png",
+    src: "/images/print_3.png",
     width: 2375,
     height: 3234,
     alt: "Print experiment 3",
   },
   {
-    src: "/my-portfolio/images/print_4.png",
+    src: "/images/print_4.png",
     width: 2858,
     height: 2835,
     alt: "Print experiment featuring a jeepney",

@@ -6,10 +6,10 @@ import { useEffect, useState } from "react";
 import Navbar from "@/components/navbar";
 
 const illustrations = [
-  { src: "/my-portfolio/images/illustration 1.png", width: 2000, height: 1494 },
-  { src: "/my-portfolio/images/illustration 2.png", width: 1200, height: 1333 },
-  { src: "/my-portfolio/images/illustration 3.png", width: 3000, height: 1912 },
-  { src: "/my-portfolio/images/illustration 4.png", width: 2160, height: 1620 },
+  { src: "/images/illustration 1.png", width: 2000, height: 1494 },
+  { src: "/images/illustration 2.png", width: 1200, height: 1333 },
+  { src: "/images/illustration 3.png", width: 3000, height: 1912 },
+  { src: "/images/illustration 4.png", width: 2160, height: 1620 },
 ];
 
 export default function IllustrationsPage() {

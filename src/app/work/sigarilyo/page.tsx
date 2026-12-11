@@ -7,7 +7,7 @@ import Navbar from "@/components/navbar";
 
 const images = Array.from(
   { length: 9 },
-  (_, index) => `/my-portfolio/images/sigarilyo_${index + 1}.png`
+  (_, index) => `/images/sigarilyo_${index + 1}.png`
 );
 
 export default function SigarilyoPage() {
