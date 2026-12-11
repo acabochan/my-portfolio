@@ -41,7 +41,7 @@ export default function ArtGallery() {
 
           return (
             <figure
-              key={project.title}
+              key={project.image}
               className="group relative isolate mb-3 break-inside-avoid overflow-hidden sm:mb-4"
             >
               {project.link ? (
@@ -55,7 +55,7 @@ export default function ArtGallery() {
               ) : (
                 <button
                   type="button"
-                  aria-label={project.title}
+                  aria-label={project.title ?? project.alt}
                   aria-haspopup="dialog"
                   className={thumbnailClass}
                   onClick={() => {
@@ -66,9 +66,11 @@ export default function ArtGallery() {
                   {thumbnail}
                 </button>
               )}
-              <figcaption className="pointer-events-none absolute inset-0 flex items-end bg-[#f2ede7]/70 p-3 text-left text-[#d55555] opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 motion-safe:transition-opacity motion-safe:duration-200 sm:p-[18px]">
-                <p className="font-[Maragsa,Georgia,serif] text-base leading-tight sm:text-lg">{project.title}</p>
-              </figcaption>
+              {project.title && (
+                <figcaption className="pointer-events-none absolute inset-0 flex items-end bg-[#f2ede7]/70 p-3 text-left text-[#d55555] opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 motion-safe:transition-opacity motion-safe:duration-200 sm:p-[18px]">
+                  <p className="font-[Maragsa,Georgia,serif] text-base leading-tight sm:text-lg">{project.title}</p>
+                </figcaption>
+              )}
             </figure>
           );
         })}
@@ -93,7 +95,7 @@ export default function ArtGallery() {
         {selected && (
           <Image
             src={selected.image}
-            alt={selected.title}
+            alt={selected.alt ?? selected.title ?? "Untitled artwork"}
             width={selected.width}
             height={selected.height}
             sizes="100vw"
