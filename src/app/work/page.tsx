@@ -1,10 +1,18 @@
-import { Suspense } from "react";
-import WorkClient from "./WorkClient";
+"use client";
 
-export default function Page() {
+import Link from "next/link";
+import { useEffect } from "react";
+
+export default function LegacyWorkPage() {
+  useEffect(() => {
+    const filter = new URLSearchParams(window.location.search).get("filter");
+    window.location.replace(filter === "code" ? "/code" : "/art");
+  }, []);
+
   return (
-    <Suspense fallback={<div style={{ padding: 24 }}>Loading…</div>}>
-      <WorkClient />
-    </Suspense>
+    <main className="flex min-h-screen items-center justify-center gap-8">
+      <Link className="underline" href="/art">Art</Link>
+      <Link className="underline" href="/code">Code</Link>
+    </main>
   );
 }

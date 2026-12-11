@@ -63,11 +63,11 @@ export default function PieDevPage() {
 
         <div className="mt-16 flex justify-end">
           <Link
-            href="/work"
+            href="/code"
             className="group relative inline-flex overflow-hidden rounded-full border-2 border-[#d55555] px-6 py-3 text-[15.2px] font-medium text-[#d55555] transition-colors duration-300 hover:text-[#f2ede7]"
           >
             <span className="absolute inset-0 translate-y-full bg-[#d55555] transition-transform duration-300 ease-out group-hover:translate-y-0" />
-            <span className="relative z-10">Back to work</span>
+            <span className="relative z-10">Back to Code</span>
           </Link>
         </div>
       </main>

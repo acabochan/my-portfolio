@@ -1,9 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import Navbar from "@/components/navbar";
+import ArtFrame from "@/app/art/ArtFrame";
 
 const dolls = [
   { width: 2858, height: 3811 },
@@ -53,50 +52,36 @@ export default function DollsPage() {
   }, [selectedIndex]);
 
   return (
-    <div className="min-h-screen bg-[#f2ede7] text-[#04081c]">
-      <Navbar />
+    <ArtFrame category="books">
+      <h1
+        className="mb-6 text-2xl font-semibold sm:text-3xl"
+        style={{ fontFamily: '"Maragsa", Georgia, serif' }}
+      >
+        Let&apos;s Play Dolls
+      </h1>
 
-      <main className="mx-auto max-w-6xl px-6 pb-20 pt-8 md:px-12">
-        <h1
-          className="mb-12 text-6xl font-normal text-[#d55555] md:text-8xl"
-          style={{ fontFamily: '"Maragsa", Georgia, serif' }}
-        >
-          Let&apos;s Play Dolls
-        </h1>
-
-        <div className="columns-1 gap-6 md:columns-2">
-          {dolls.map((doll, index) => (
-            <div key={doll.src} className="mb-6 break-inside-avoid">
-              <button
-                type="button"
-                onClick={() => setSelectedIndex(index)}
-                className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d55555]"
-                aria-label={`Open doll print ${index + 1} in full screen`}
-              >
-                <Image
-                  src={doll.src}
-                  alt={doll.alt}
-                  width={doll.width}
-                  height={doll.height}
-                  priority={index < 2}
-                  className="h-auto w-full"
-                  sizes="(min-width: 768px) 50vw, 100vw"
-                />
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-12 flex justify-end">
-          <Link
-            href="/work"
-            className="group relative inline-flex overflow-hidden rounded-full border-2 border-[#d55555] px-6 py-3 text-[15.2px] font-medium text-[#d55555] transition-colors duration-300 hover:text-[#f2ede7]"
-          >
-            <span className="absolute inset-0 translate-y-full bg-[#d55555] transition-transform duration-300 ease-out group-hover:translate-y-0" />
-            <span className="relative z-10">Back to work</span>
-          </Link>
-        </div>
-      </main>
+      <div className="columns-1 gap-6 md:columns-2">
+        {dolls.map((doll, index) => (
+          <div key={doll.src} className="mb-6 break-inside-avoid">
+            <button
+              type="button"
+              onClick={() => setSelectedIndex(index)}
+              className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d55555]"
+              aria-label={`Open doll print ${index + 1} in full screen`}
+            >
+              <Image
+                src={doll.src}
+                alt={doll.alt}
+                width={doll.width}
+                height={doll.height}
+                priority={index < 2}
+                className="h-auto w-full"
+                sizes="(min-width: 768px) 50vw, 100vw"
+              />
+            </button>
+          </div>
+        ))}
+      </div>
 
       {selectedIndex !== null && (
         <div
@@ -132,6 +117,6 @@ export default function DollsPage() {
           </button>
         </div>
       )}
-    </div>
+    </ArtFrame>
   );
 }

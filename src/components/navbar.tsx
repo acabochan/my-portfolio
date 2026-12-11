@@ -1,40 +1,31 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [nameHovered, setNameHovered] = useState(false);
   const [buttonPositions, setButtonPositions] = useState({
-    work: { x: 0, y: 0 },
+    art: { x: 0, y: 0 },
+    code: { x: 0, y: 0 },
     about: { x: 0, y: 0 },
-    resume: { x: 0, y: 0 },
-    skills: { x: 0, y: 0 }
+    resume: { x: 0, y: 0 }
   });
 
-  const router = useRouter();
   const pathname = usePathname();
 
   const toggleMenu = () => setIsOpen(!isOpen);
 
-  const handleNavClick = (section: string) => {
-    setIsOpen(false);
-    if (section === 'home') {
-      router.push('/');
-    } else {
-      router.push(`/${section}`);
-    }
-  };
-
   const isActive = (section: string) => {
-    if (section === 'home') {
-      return pathname === '/';
+    if (pathname.startsWith('/work/')) {
+      return section === (pathname === '/work/pie-dev' ? 'code' : 'art');
     }
     return pathname === `/${section}`;
   };
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>, buttonName: string) => {
+  const handleMouseMove = (e: React.MouseEvent<HTMLAnchorElement>, buttonName: string) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
@@ -61,11 +52,13 @@ export default function Navbar() {
   return (
     <nav className="bg-transparent shadow-md px-6 py-8 relative z-50" style={{ fontFamily: 'DM Sans, sans-serif' }}>
       <div className="flex items-center justify-between max-w-7xl mx-auto">
-        <div 
+        <Link
+          href="/"
+          aria-label="Andrea Cabochan, home"
           className="relative overflow-hidden cursor-pointer group w-64"
           onMouseEnter={() => setNameHovered(true)}
           onMouseLeave={() => setNameHovered(false)}
-          onClick={() => handleNavClick('home')}
+          onClick={() => setIsOpen(false)}
         >
           <div className="relative h-8 flex items-center">
             <span 
@@ -85,12 +78,14 @@ export default function Navbar() {
               Manalo Cabochan
             </span>
           </div>
-        </div>
+        </Link>
 
         <div className="md:hidden">
           <button 
             onClick={toggleMenu} 
             aria-label="Toggle menu"
+            aria-expanded={isOpen}
+            aria-controls="primary-navigation"
             className="p-1 hover:bg-gray-100 rounded-md transition-colors"
           >
             {isOpen ? (
@@ -106,15 +101,18 @@ export default function Navbar() {
         </div>
 
         <ul
-          className={`absolute md:relative top-full md:top-auto left-0 md:left-auto w-full md:w-auto bg-[#f2ede7] md:bg-transparent shadow-lg md:shadow-none md:flex items-center text-gray-700 font-medium transition-all duration-300 ${
+          id="primary-navigation"
+          className={`absolute md:relative top-full md:top-auto left-0 md:left-auto w-full md:w-auto bg-[#f2ede7] md:bg-transparent shadow-lg md:shadow-none md:flex md:gap-5 lg:gap-12 items-center text-gray-700 font-medium transition-all duration-300 ${
             isOpen ? "block opacity-100 translate-y-0" : "hidden md:block opacity-100"
           }`}
-          style={{ gap: '85px' }}
+
         >
-          {(['work', 'about', 'resume'] as const).map((item) => (
+          {(['art', 'code', 'about', 'resume'] as const).map((item) => (
             <li key={item} className="border-b md:border-none">
-              <button 
-                onClick={() => handleNavClick(item)}
+              <Link
+                href={`/${item}`}
+                onClick={() => setIsOpen(false)}
+                aria-current={pathname === `/${item}` ? "page" : undefined}
                 onMouseMove={(e) => handleMouseMove(e, item)}
                 onMouseLeave={() => handleMouseLeave(item)}
                 className="group relative block w-full text-left px-6 py-3 md:p-2 hover:bg-gray-50 md:hover:bg-transparent transition-all duration-200"
@@ -123,14 +121,9 @@ export default function Navbar() {
                   transition: buttonPositions[item].x === 0 && buttonPositions[item].y === 0 ? 'transform 0.3s ease-out' : 'none'
                 }}
               >
-                <style jsx>{`
-                  .group:hover .nav-text {
-                    color: #d55555 !important;
-                  }
-                `}</style>
                 <div className="flex items-center gap-2 relative">
                   <span 
-                    className="nav-text capitalize font-medium transition-colors duration-200 relative z-10"
+                    className="capitalize font-medium transition-colors duration-200 relative z-10"
                     style={{ 
                       fontSize: '17px', 
                       color: isActive(item) ? '#d55555' : '#04081c'
@@ -168,12 +161,12 @@ export default function Navbar() {
                       }`}
                       style={{ 
                         width: `${item.length * 0.6}em`,
-                        backgroundColor: '#d55555'
+                        backgroundColor: isActive(item) ? '#d55555' : '#04081c'
                       }}
-                    ></div>
+                    />
                   </div>
                 </div>
-              </button>
+              </Link>
             </li>
           ))}
         </ul>

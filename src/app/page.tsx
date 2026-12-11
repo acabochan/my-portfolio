@@ -94,7 +94,7 @@ const DiceHomepage = () => {
         title: "Code",
         icon: "</>",
         color: "#e76f51",
-        route: "/work?filter=code",
+        route: "/code",
         preview: "/code.png",
       },
       {
@@ -102,7 +102,7 @@ const DiceHomepage = () => {
         title: "Art",
         icon: "✨",
         color: "#2a9d8f",
-        route: "/work?filter=art",
+        route: "/art",
         preview: "/art.gif",
       },
     ],
