@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Navbar from "@/components/navbar";
 import Image from "next/image";
-import HoverWord from "@/components/HoverWord";
+import CurriculumVitae from "./CurriculumVitae";
 
 export default function About() {
   const sections = [
@@ -10,289 +10,113 @@ export default function About() {
       id: 1,
       title: "01. INTRO",
       content: (
-        <>
-          Hi, I’m <span style={{ color: "#d55555" }}>Andrea Cabochan</span> (she/her) a
-          Computer Science + Fine Arts student at Tufts University, building things that sit at the
-          intersection of <span style={{ color: "#d55555" }}>interactive systems</span>,{" "}
-          <span style={{ color: "#d55555" }}>computer graphics</span>, and{" "}
-          <span style={{ color: "#d55555" }}>playful storytelling</span>.
-          <br />
-          <br />
-          I love projects where engineering and aesthetics have to cooperate: real-time 3D, VR/XR
-          interactions, UI that feels alive, and tools that let people explore. I’m especially drawn
-          to work that connects creativity with impact. 
-          <br />
-        </>
+        <div className="space-y-4">
+          <p>
+            Hi, I’m <span className="text-[#d55555]">Andrea “Andie” Cabochan</span> (she/her).
+            I study computer science and fine arts at Tufts University. My technical work
+            focuses on <span className="text-[#d55555]">computer graphics</span>,{" "}
+            <span className="text-[#d55555]">XR</span>, and{" "}
+            <span className="text-[#d55555]">interactive software</span>.
+          </p>
+          <p>
+            I’ve built a C++ and OpenGL renderer, spatial interfaces for Apple Vision Pro,
+            and gameplay tools in Unity. I enjoy working on how these systems respond to
+            input, from hand tracking in XR to real-time feedback in games.
+          </p>
+        </div>
       ),
     },
     {
       id: 2,
-      title: "02. EDUCATION",
+      title: "02. ARTIST STATEMENT",
       content: (
-        <>
-          <span style={{ color: "#d55555" }}>Tufts University</span> — B.A. Computer Science + Fine Arts{" "}
-          <span style={{ color: "#999" }}>(Expected May 2027)</span>
-          <br />
-          GPA: 3.46 (Dean’s List)
-          <br />
-        </>
+        <div className="space-y-4">
+          <p>
+            Andrea “Andie” Cabochan is a multidisciplinary artist and creative technologist
+            pursuing degrees in Fine Arts and Computer Science at Tufts University and the
+            School of the Museum of Fine Arts. Her practice spans illustration, printmaking,
+            book arts, digital media, and interactive art.
+          </p>
+          <p>
+            Storytelling is at the heart of Andie’s practice. Drawing from her experiences
+            as a Filipino lesbian woman, her work explores the intersections of cultural
+            identity, queerness, womanhood, and belonging. She finds inspiration in personal
+            memories, everyday objects, conversations, mythology, and cultural belief systems,
+            often transforming familiar experiences into imaginative worlds. Her work
+            navigates the space between reality and fantasy, balancing vulnerability with
+            humor, playfulness, and curiosity.
+          </p>
+          <p>
+            With a background in both fine arts and computer science, Andie approaches
+            technology as an extension of her artistic practice. She experiments with the
+            intersections of traditional craftsmanship and digital processes, exploring
+            how different mediums can shape the way stories are told and experienced.
+          </p>
+          <p>
+            Through her work, Andie seeks to better understand the experiences that have
+            shaped her while examining how individual narratives connect to larger cultural
+            and collective experiences. Ultimately, she aims to create work that feels
+            deeply personal yet leaves room for others to recognize pieces of themselves
+            within it.
+          </p>
+        </div>
       ),
     },
     {
       id: 3,
-      title: "03. EXPERIENCE",
+      title: "03. EDUCATION",
       content: (
-        <>
-          <span style={{ color: "#d55555" }}>
-            AI Fellow — Break Through Tech @ MIT
-          </span>
-          <br />
-          Selected from 4,000+ applicants for a 12-month applied AI fellowship.
-          Built full ML pipelines in Python (Scikit-learn) on the UCI Census dataset,
-          earning a Cornell University certificate in data science. Collaborated on a
-          CNN-LSTM speech-denoising project, contributing preprocessing, model training,
-          and performance evaluation.
-          <br />
-          <br />
-
-          <span style={{ color: "#d55555" }}>
-            Developer — MedXR (Apple Vision Pro Sprint)
-          </span>
-          <br />
-          Developed an XR vascular catheterization training simulation using Swift and
-          RealityKit for Apple Vision Pro. Built front-end systems connecting
-          hand-tracking and tool interactions to reactive spatial UI for precise,
-          immersive feedback.
-          <br />
-          <br />
-
-          <span style={{ color: "#d55555" }}>
-            Teaching Assistant — C++ Data Structures & Algorithms (Tufts)
-          </span>
-          <br />
-          Lead weekly labs and office hours for ~160 students, supporting debugging,
-          memory management, pointers, and algorithmic problem-solving. Provide detailed
-          feedback through grading and one-on-one support.
-          <br />
-          <br />
-
-          <span style={{ color: "#d55555" }}>
-            Spatial Mapping Researcher — Tufts Idea Lab
-          </span>
-          <br />
-          Built Python tools for real-time spatial navigation, including a Tkinter GUI
-          for ultrasonic sensors, LiDAR point-cloud visualization, and an audio
-          feedback system translating distance data into adaptive sound cues for
-          visually impaired users.
-          <br />
-          <br />
-
-          <span style={{ color: "#d55555" }}>
-            Developer Intern — Fablevision
-          </span>
-          <br />
-          Developed Unity (C#) gameplay systems, custom tools, and a dialogue framework
-          for educational games. Collaborated closely with artists and educators,
-          shipping the puzzle-driven narrative game <i>Trial and Error</i>.
-          <br />
-          <br />
-
-          <span style={{ color: "#d55555" }}>
-            Summer Learning Mentee — Academy Software Foundation
-          </span>
-          <br />
-          Built Maya automation tools using Python, Qt, and MEL, alongside a C++/OpenGL
-          3D renderer featuring custom shaders, lighting, shadows, and textured models
-          with user-controlled navigation.
-          <br />
-          <br />
-
-          <span style={{ color: "#d55555" }}>
-            Product Manager — Develop For Good
-          </span>
-          <br />
-          Led a cross-functional team redesigning goodsamaritanshelter.org, improving
-          service discovery for 50+ resources. Defined scope, authored technical and
-          design documentation, facilitated stakeholder meetings, and created
-          wireframes and mockups to guide development.
-          <br />
-          <br />
-
-          <span style={{ color: "#d55555" }}>
-            Web Developer — JumboCode
-          </span>
-          <br />
-          Built and deployed a React/Next.js scheduling platform for LGBTQ senior
-          housing, featuring mobile-first UI, secure authentication (Clerk), and
-          PostgreSQL-backed data management.
-          <br />
-          <br />
-
-          <span style={{ color: "#d55555" }}>
-            Digital Content & Marketing Intern — Office of Sustainability (Tufts)
-          </span>
-          <br />
-          Curated and published sustainability-focused content across social media,
-          newsletters, and web platforms. Redesigned and updated campus sustainability
-          pages, contributing to a 45% increase in website traffic and a 40% average
-          newsletter open rate through HTML-based formatting and content organization.
-          <br />
-          <br />
-
-          <span style={{ color: "#d55555" }}>
-            Website Manager — Tufts Observer
-          </span>
-          <br />
-          Managed and maintained the publication’s website, overseeing content updates,
-          layout consistency, and ongoing improvements to usability and visual
-          presentation.
-          <br />
-          <br />
-
-          <span style={{ color: "#d55555" }}>
-            Graphic Design Intern — Medfield TV
-          </span>
-          <br />
-          Created motion graphics and edited video content for broadcast projects.
-          Managed visual assets, maintained organized project files, and collaborated
-          with a creative team to deliver engaging media under tight timelines.
-        </>
+        <ul className="space-y-2">
+          <li>B.F.A. — School of the Museum of Fine Arts at Tufts University, Boston, Massachusetts, Expected March 2027</li>
+          <li>B.A. — Tufts University, Medford, Massachusetts, Computer Science, Expected March 2027</li>
+        </ul>
       ),
     },
     {
       id: 4,
-title: "04. LEADERSHIP",
-content: (
-  <>
-    I care deeply about communities that support ambitious, creative, and
-    technical work. Here are some of the organizations I’ve been involved with at
-    Tufts and in the Boston area:
-    <br />
-    <br />
-
-    <span style={{ color: "#d55555" }}>
-      SMFA Student Government Association (Facilities &amp; Technology Rep)
-    </span>
-    <br />
-    Advocated for student needs and improved creative infrastructure by working
-    directly with faculty and administration.
-    <br />
-    <br />
-
-    <span style={{ color: "#d55555" }}>
-      SIGGRAPH (Treasurer)
-    </span>
-    <br />
-    Managed funding, budgeting, and event planning to support graphics and
-    creative technology projects.
-    <br />
-    <br />
-
-    <span style={{ color: "#d55555" }}>
-      Women In Tech (Design Co-Head)
-    </span>
-    <br />
-    Led design initiatives and supported programming that bridges design and
-    technology communities.
-    <br />
-    <br />
-
-    <span style={{ color: "#d55555" }}>
-      Women In Computer Science (Web Designer)
-    </span>
-    <br />
-    Designed and maintained web content to support outreach and community
-    engagement.
-    <br />
-    <br />
-
-    <span style={{ color: "#d55555" }}>
-      Tufts Observer (Lead Website Designer)
-    </span>
-    <br />
-    Oversaw website design and structure, ensuring clarity, consistency, and
-    accessibility for a student-run publication.
-    <br />
-    <br />
-
-    <span style={{ color: "#d55555" }}>
-      Society of Asian Scientists and Engineers (Social Media Manager)
-    </span>
-    <br />
-    Managed digital presence and content strategy to highlight events and
-    strengthen community visibility.
-    <br />
-    <br />
-
-    <span style={{ color: "#d55555" }}>
-      Philippine Student Union (Media Relations)
-    </span>
-    <br />
-    Supported event promotion and community storytelling through visual and
-    written media.
-    <br />
-    <br />
-
-    <span style={{ color: "#d55555" }}>
-      Pole Dance (Design Lead)
-    </span>
-    <br />
-    Led visual design for promotional materials and performances.
-    <br />
-    <br />
-
-    <span style={{ color: "#d55555" }}>
-      D1 (Media Specialist)
-    </span>
-    <br />
-    Produced and managed media assets to support branding and outreach.
-    <br />
-  </>
-),
+      title: "04. CV",
+      content: <CurriculumVitae />,
     },
     {
       id: 5,
       title: "05. SKILLS",
       content: (
-        <>
-<span style={{ color: "#d55555" }}>Programming & Development</span>
-    <br />
-
-C++, C, Java, JavaScript / TypeScript, Python, MATLAB, Tailwind CSS, SQL
-React, Next.js, Unity (C#), Swift, Xcode, Git
-    <br />
-    <br />
-<span style={{ color: "#d55555" }}>Machine Learning</span>
-    <br />
-
-Python (TensorFlow, NumPy, scikit-learn)
-Deep learning architectures: CNN, LSTM, CNN-LSTM
-Classical ML models: Logistic Regression, Random Forest, Gradient Boosting
-Feature engineering & preprocessing workflows
-Model training, evaluation, and experimentation
-    <br />
-    <br />
-
-<span style={{ color: "#d55555" }}>Graphics & Interactive</span>
-    <br />
-
-OpenGL, shader programming (HLSL basics), real-time lighting, XR prototyping, TouchDesigner
-    <br />
-    <br />
-<span style={{ color: "#d55555" }}>Design & Tools</span>
-    <br />
-
-UI/UX design, visual systems, prototyping & iteration
-Figma, Blender, Maya, Houdini, Substance Painter
-Adobe Creative Suite (Photoshop, Illustrator, After Effects, Premiere Pro, Indesign)
-
-        </>
+        <div className="space-y-6">
+          <section>
+            <h4 className="mb-2 font-[Maragsa,Georgia,serif] text-xl text-[#d55555]">Programming &amp; Development</h4>
+            <ul>
+              <li>C++, C, Java, JavaScript / TypeScript, Python, MATLAB, Tailwind CSS, SQL</li>
+              <li>React, Next.js, Unity (C#), Swift, Xcode, Git</li>
+            </ul>
+          </section>
+          <section>
+            <h4 className="mb-2 font-[Maragsa,Georgia,serif] text-xl text-[#d55555]">Machine Learning</h4>
+            <ul>
+              <li>Python (TensorFlow, NumPy, scikit-learn)</li>
+              <li>Deep learning architectures: CNN, LSTM, CNN-LSTM</li>
+              <li>Classical ML models: Logistic Regression, Random Forest, Gradient Boosting</li>
+              <li>Feature engineering &amp; preprocessing workflows</li>
+              <li>Model training, evaluation, and experimentation</li>
+            </ul>
+          </section>
+          <section>
+            <h4 className="mb-2 font-[Maragsa,Georgia,serif] text-xl text-[#d55555]">Graphics &amp; Interactive</h4>
+            <ul>
+              <li>OpenGL, shader programming (HLSL basics), real-time lighting, XR prototyping, TouchDesigner</li>
+            </ul>
+          </section>
+          <section>
+            <h4 className="mb-2 font-[Maragsa,Georgia,serif] text-xl text-[#d55555]">Design &amp; Tools</h4>
+            <ul>
+              <li>UI/UX design, visual systems, prototyping &amp; iteration</li>
+              <li>Figma, Blender, Maya, Houdini, Substance Painter</li>
+              <li>Adobe Creative Suite (Photoshop, Illustrator, After Effects, Premiere Pro, Indesign)</li>
+            </ul>
+          </section>
+        </div>
       ),
     },
   ];
-
-  const [mounted, setMounted] = useState(false);
-  const [typedTitles, setTypedTitles] = useState(sections.map((s) => s.title));
 
   const [openSection, setOpenSection] = useState<number | null>(null);
 
@@ -366,9 +190,9 @@ useEffect(() => {
       }}
     >
       <Navbar />
-      <main style={{ display: "flex", height: "calc(100vh - 80px)" }}>
+      <main className="md:flex md:h-[calc(100vh-80px)]">
         {/* Left side */}
-        <div style={{ width: "40%", position: "relative", overflow: "hidden" }}>
+        <div className="relative h-72 overflow-hidden md:h-auto md:w-[40%]">
           <Image
             src="/me.jpg"
             alt="Photo of Andrea"
@@ -390,23 +214,27 @@ useEffect(() => {
         </div>
 
         {/* Right side */}
-        <div style={{ width: "60%", overflowY: "auto", padding: "3rem 4rem" }}>
+        <div className="px-5 py-8 md:w-[60%] md:overflow-y-auto md:px-8 md:py-12 lg:px-16">
           <div style={{ maxWidth: "750px" }}>
-            {sections.map((section, index) => (
+            {sections.map((section) => (
               <div key={section.id} style={{ marginBottom: "2rem" }}>
-                <div
+                <button
+                  type="button"
+                  aria-expanded={openSection === section.id}
+                  aria-controls={`about-section-${section.id}`}
                   onClick={() => toggleSection(section.id)}
                   style={{
                     display: "flex",
+                    width: "100%",
                     alignItems: "center",
                     justifyContent: "space-between",
                     cursor: "pointer",
                     padding: "1rem 0",
                   }}
                 >
-                  <h2
+                  <span
+                    className="text-left text-2xl sm:text-4xl"
                     style={{
-                      fontSize: "2.25rem",
                       color: "#d55555",
                       margin: 0,
                       fontWeight: "normal",
@@ -415,24 +243,12 @@ useEffect(() => {
                       fontFamily: "'Maragsa', serif", // ensure title stays Maragsa
                     }}
                   >
-                    <HoverWord
-                      text={typedTitles[index]}
-                      onHoverChange={() => {}}
-                      style={{
-                        color: "#d55555",
-                        fontSize: "2.25rem",
-                        fontWeight: "normal",
-                        fontFamily: "'Maragsa', serif",
-                      }}
-                    />
-                    {mounted &&
-                      typedTitles[index].length < section.title.length && (
-                        <span>|</span>
-                      )}
-                  </h2>
-                  <div
+                    {section.title}
+                  </span>
+                  <span
                     style={{
-                      marginLeft: "3rem",
+                      marginLeft: "1rem",
+                      flexShrink: 0,
                       transform:
                         openSection === section.id
                           ? "rotate(180deg)"
@@ -444,17 +260,19 @@ useEffect(() => {
                   >
                     <Image
                       src="/arrow.png"
-                      alt="Toggle section"
+                      alt=""
                       width={40}
                       height={40}
                       priority
                     />
-                  </div>
-                </div>
+                  </span>
+                </button>
 
 <div
+  id={`about-section-${section.id}`}
+  inert={openSection !== section.id}
   style={{
-    maxHeight: openSection === section.id ? "2000px" : "0", // bigger cap
+    maxHeight: openSection === section.id ? (section.id === 4 ? undefined : "2000px") : "0",
     overflow: "hidden",
     transition: "max-height 0.35s ease",
     paddingLeft: "1rem",
@@ -469,7 +287,7 @@ useEffect(() => {
     lineHeight: "1.65",
     fontFamily: "'DM Sans', sans-serif",
     letterSpacing: "0.01em",
-    maxHeight: "520px",
+    maxHeight: section.id === 4 ? undefined : "520px",
     overflowY: "auto",
     paddingRight: "0.75rem",
   }}

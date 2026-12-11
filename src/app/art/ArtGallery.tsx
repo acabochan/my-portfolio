@@ -24,10 +24,17 @@ export default function ArtGallery() {
     category === "all" ? !project.categoryOnly : project.category === category
   ));
 
+  const orderedProjects = category === "all"
+    ? [
+        ...visibleProjects.filter((project) => project.category === "books"),
+        ...visibleProjects.filter((project) => project.category !== "books"),
+      ]
+    : visibleProjects;
+
   return (
     <ArtFrame category={category} onSelectCategory={(id) => { window.location.hash = id; }}>
       <div className="columns-1 gap-3 @min-[20rem]:columns-2 @min-[50rem]:columns-3 sm:gap-4">
-        {visibleProjects.map((project) => {
+        {orderedProjects.map((project) => {
           const thumbnail = (
             <Image
               src={project.image}

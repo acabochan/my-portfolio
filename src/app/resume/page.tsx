@@ -2,6 +2,8 @@
 
 import Navbar from "@/components/navbar";
 
+const resumeUrl = "/Andrea_Cabochan_Resume.pdf";
+
 export default function ResumePage() {
   return (
     <div
@@ -10,16 +12,16 @@ export default function ResumePage() {
     >
       <Navbar />
 
-      {/* Top padding added here */}
       <div className="flex justify-center px-4 pt-12 pb-24">
         <div className="w-full max-w-5xl">
+          <a href={resumeUrl} download className="mb-4 inline-block underline">
+            Download resume (PDF)
+          </a>
           <iframe
-            src="https://drive.google.com/file/d/1Uh54p0p5ise_OhPDbOLmIcx_oSBgVq5x/preview"
+            src={resumeUrl}
+            title="Andrea Cabochan’s resume"
             className="w-full rounded-md shadow-lg border-0"
-            style={{
-              height: "calc(100vh - 220px)", // adjusted for extra padding
-            }}
-            allow="autoplay"
+            style={{ height: "calc(100vh - 220px)" }}
           />
         </div>
       </div>

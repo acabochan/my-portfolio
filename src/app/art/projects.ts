@@ -144,6 +144,15 @@ export const projects = [
   },
   {
     category: "designs",
+    title: "CyberFrames: ExtraLives",
+    description: "Poster design and exhibition installation at Boston Cyberarts Gallery.",
+    image: "/images/extra-lives/open-call.webp",
+    link: "/work/extra-lives",
+    width: 1920,
+    height: 2400,
+  },
+  {
+    category: "designs",
     title: "Rooted",
     description: "First-place winner at the Tufts Producthon—a platform connecting people with local volunteer opportunities.",
     image: "/images/root.png",
