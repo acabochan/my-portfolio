@@ -20,7 +20,8 @@ export default function Navbar() {
 
   const isActive = (section: string) => {
     if (pathname.startsWith('/work/')) {
-      return section === (pathname === '/work/pie-dev' ? 'code' : 'art');
+      const codeWork = ['/work/pie-dev', '/work/procedural-voyage'];
+      return section === (codeWork.includes(pathname) ? 'code' : 'art');
     }
     return pathname === `/${section}`;
   };

@@ -13,6 +13,19 @@ export const projects = [
   },
   {
     category: "Game Dev",
+    title: "Real Time Procedural Ocean & Island Generator",
+    description: "A generated archipelago in Unity where an FFT ocean meets procedural islands, with a GPU shallow-water coast, breaking waves, sky and mist. Walkthrough with interactive figures.",
+    image: "/images/procedural-voyage/poster.jpg",
+    video: "/images/procedural-voyage/thumbnail.mp4",
+    tech: [
+      "Unity",
+      "C#",
+      "HLSL"
+    ],
+    link: "/work/procedural-voyage",
+  },
+  {
+    category: "Game Dev",
     title: "PIE Dev",
     description: "Gameplay development and programming for PIE Dev, an indie game studio.",
     image: "/pie-dev.png",

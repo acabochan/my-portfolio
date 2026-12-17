@@ -16,14 +16,28 @@ const views = [
 const fillButton =
   "relative isolate inline-flex h-[50.8px] items-center justify-center overflow-hidden rounded-full border-2 border-[#d55555] text-[#d55555] after:absolute after:inset-0 after:-z-10 after:translate-y-full after:bg-[#d55555] hover:text-[#f2ede7] hover:after:translate-y-0 aria-pressed:bg-[#d55555] aria-pressed:text-[#f2ede7] focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors motion-safe:duration-300 motion-safe:ease-[ease-out] motion-safe:after:transition-transform motion-safe:after:duration-300 motion-safe:after:ease-[ease-out]";
 
+type Project = (typeof projects)[number];
+
+function Thumbnail({ project, sizes, className }: { project: Project; sizes: string; className: string }) {
+  return (
+    <>
+      <Image src={project.image} alt="" fill sizes={sizes} className={className} />
+      {project.video && (
+        <video autoPlay muted loop playsInline aria-hidden="true" poster={project.image}
+          src={project.video} className={`absolute inset-0 size-full motion-reduce:hidden ${className}`} />
+      )}
+    </>
+  );
+}
+
 export default function CodeGallery() {
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const [view, setView] = useState<(typeof views)[number]["id"]>("grid");
-  const [preview, setPreview] = useState<{ image: string; left: number; top: number } | null>(null);
+  const [preview, setPreview] = useState<{ project: Project; left: number; top: number } | null>(null);
   const visibleProjects = projects.filter((project) => filter === "All" || project.category === filter);
   const isGrid = view === "grid";
 
-  function trackPreview(event: PointerEvent<HTMLAnchorElement>, image: string) {
+  function trackPreview(event: PointerEvent<HTMLAnchorElement>, project: Project) {
     if (event.pointerType === "touch") return;
 
     const { clientX, clientY } = event;
@@ -33,7 +47,7 @@ export default function CodeGallery() {
     const left = right + width <= window.innerWidth - 8 ? right : clientX - width - 20;
 
     setPreview({
-      image,
+      project,
       left: Math.max(8, left),
       top: Math.max(8, Math.min(clientY - 80, window.innerHeight - height - 8)),
     });
@@ -88,18 +102,16 @@ export default function CodeGallery() {
                 href={project.link}
                 target={external ? "_blank" : undefined}
                 rel={external ? "noopener noreferrer" : undefined}
-                onPointerEnter={isGrid ? undefined : (event) => trackPreview(event, project.image)}
-                onPointerMove={isGrid ? undefined : (event) => trackPreview(event, project.image)}
+                onPointerEnter={isGrid ? undefined : (event) => trackPreview(event, project)}
+                onPointerMove={isGrid ? undefined : (event) => trackPreview(event, project)}
                 onPointerLeave={isGrid ? undefined : () => setPreview(null)}
                 onPointerCancel={isGrid ? undefined : () => setPreview(null)}
                 className={`group block focus-visible:outline-2 focus-visible:outline-offset-4 ${isGrid ? "" : "isolate py-5 md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(6rem,0.5fr)_minmax(0,1fr)] md:items-center md:gap-6"}`}
               >
                 {isGrid && (
                   <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-md bg-[#e8dfd6]">
-                    <Image
-                      src={project.image}
-                      alt=""
-                      fill
+                    <Thumbnail
+                      project={project}
                       sizes="(min-width: 1280px) 390px, (min-width: 1024px) 32vw, (min-width: 640px) 48vw, 100vw"
                       className="object-cover group-hover:blur-[2px] motion-safe:transition-[transform,filter] motion-safe:duration-300 motion-safe:group-hover:scale-105"
                     />
@@ -132,10 +144,10 @@ export default function CodeGallery() {
           style={{ left: preview.left, top: preview.top }}
         >
           <div
-            key={preview.image}
+            key={preview.project.link}
             className={`${styles.preview} relative aspect-[20/13] overflow-hidden rounded-lg bg-[#e8dfd6] shadow-xl`}
           >
-            <Image src={preview.image} alt="" fill sizes="(min-width: 667px) 400px, 60vw" className="object-cover" />
+            <Thumbnail project={preview.project} sizes="(min-width: 667px) 400px, 60vw" className="object-cover" />
           </div>
         </div>
       )}
