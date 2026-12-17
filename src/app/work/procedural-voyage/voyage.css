@@ -1,0 +1,134 @@
+html:has(.voyage-nav)::view-transition-old(root) {
+  animation: voyage-out 460ms cubic-bezier(.65,0,.25,1) both;
+  mix-blend-mode: normal;
+}
+html:has(.voyage-nav)::view-transition-new(root) {
+  animation: voyage-in 460ms cubic-bezier(.65,0,.25,1) both;
+  mix-blend-mode: normal;
+}
+@keyframes voyage-in {
+  from { transform: translateX(var(--voyage-slide)); }
+  to { transform: translateX(0); }
+}
+@keyframes voyage-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-1 * var(--voyage-slide))); }
+}
+
+.voyage-fade {
+  animation: voyage-fade 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes voyage-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voyage-fade {
+    animation: none;
+  }
+}
+
+/* range inputs in the portfolio red */
+.voyage-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+}
+.voyage-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: #cfbdb5;
+}
+.voyage-range::-moz-range-track {
+  height: 3px;
+  border-radius: 999px;
+  background: #cfbdb5;
+}
+.voyage-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -6.5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #d55555;
+  border: 2px solid #f2ede7;
+  box-shadow: 0 0 0 1px #d55555;
+}
+.voyage-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #d55555;
+  border: 2px solid #f2ede7;
+}
+.voyage-range:focus-visible {
+  outline: 2px solid #d55555;
+  outline-offset: 2px;
+}
+
+.voyage-nav {
+  view-transition-name: voyage-navigation;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  height: 4rem;
+  padding: 0 3vw;
+  background: #f2ede7;
+  border-top: 1px solid #cfbdb5;
+  color: #d55555;
+}
+.voyage-nav button {
+  width: 44px;
+  height: 44px;
+  font-size: 28px;
+  cursor: pointer;
+}
+.voyage-nav button:disabled { opacity: .3; cursor: default; }
+.voyage-nav button:enabled:hover { color: #04081c; }
+.voyage-number {
+  font: 42px/1 Maragsa, Georgia, serif;
+  min-width: 1.2em;
+}
+.voyage-number:empty { display: none; }
+@media (min-width: 1024px) {
+  .voyage-number {
+    position: absolute;
+    bottom: 5rem;
+    left: max(2vw, calc(50vw - 36rem));
+    font-size: 104px;
+    pointer-events: none;
+  }
+}
+@media (max-width: 370px) {
+  .voyage-nav { padding: 0; gap: 0; }
+  .voyage-number { font-size: 30px; }
+}
+
+/* During a chapter slide, show the live nav so its wave fill can be seen pouring
+   to the next dot (the new view-transition image is live; the old one is a still). */
+::view-transition-old(voyage-navigation) {
+  display: none;
+}
+::view-transition-new(voyage-navigation) {
+  animation: none;
+}
+
+/* two-tone sliders, for controls drawn on the ink panel */
+.voyage-range-duo::-webkit-slider-runnable-track { background: rgba(242, 237, 231, 0.35); }
+.voyage-range-duo::-moz-range-track { background: rgba(242, 237, 231, 0.35); }
+.voyage-range-duo::-webkit-slider-thumb { background: #f2ede7; border-color: #04081c; box-shadow: 0 0 0 1px #f2ede7; }
+.voyage-range-duo::-moz-range-thumb { background: #f2ede7; border-color: #04081c; }
+.voyage-range-duo:focus-visible { outline-color: #f2ede7; }
