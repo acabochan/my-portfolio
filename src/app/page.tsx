@@ -72,7 +72,12 @@ const TALL: Layout = {
 type Project = { title: string; image: string; href: string; ratio: number };
 
 const allProjects: Project[] = [
-  ...codeProjects.map((p) => ({ title: p.title, image: homeThumb(p.image), href: p.link ?? "/code", ratio: 3 / 4 })),
+  ...codeProjects.map((p) => ({
+    title: p.title,
+    image: homeThumb(p.image),
+    href: p.link ?? "/code",
+    ratio: 3 / 4,
+  })),
   ...artProjects
     .filter((p) => typeof (p as { title?: string }).title === "string")
     .map((p) => ({
@@ -84,7 +89,14 @@ const allProjects: Project[] = [
 ];
 
 type Hub = "dev" | "art";
-type Item = Project & { hub: Hub; x: number; y: number; w: number; h: number; lag: number };
+type Item = Project & {
+  hub: Hub;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  lag: number;
+};
 
 function itemsFor(layout: Layout): Item[] {
   return layout.slots.flatMap(([title, x, y, baseW], i) => {
@@ -99,7 +111,17 @@ function itemsFor(layout: Layout): Item[] {
     }
     // Each picture follows the drag at its own pace, so the lines stretch unevenly.
     const lag = 0.08 + ((i * 37) % 7) * 0.012;
-    return [{ ...p, hub: CODE_TITLES.has(title) ? "dev" : "art", x, y, w: width, h, lag }];
+    return [
+      {
+        ...p,
+        hub: CODE_TITLES.has(title) ? "dev" : "art",
+        x,
+        y,
+        w: width,
+        h,
+        lag,
+      },
+    ];
   });
 }
 
@@ -126,12 +148,22 @@ type Fit = {
 
 export default function Home() {
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const hubRefs = useRef<Record<Hub, HTMLDivElement | null>>({ dev: null, art: null });
+  const hubRefs = useRef<Record<Hub, HTMLDivElement | null>>({
+    dev: null,
+    art: null,
+  });
   const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const lineRefs = useRef<(SVGLineElement | null)[]>([]);
 
   const [layout, setLayout] = useState<Layout>(WIDE);
-  const [fit, setFit] = useState<Fit>({ s: 1, ox: 0, oy: 0, word: 1, dev: { left: 40, top: 40 }, art: { right: 40, bottom: 40 } });
+  const [fit, setFit] = useState<Fit>({
+    s: 1,
+    ox: 0,
+    oy: 0,
+    word: 1,
+    dev: { left: 40, top: 40 },
+    art: { right: 40, bottom: 40 },
+  });
   const [grabbing, setGrabbing] = useState(false);
   const items = itemsFor(layout);
 
@@ -167,11 +199,17 @@ export default function Home() {
       const margin = tall ? 20 : Math.max(24, Math.min(48, vw * 0.03));
       if (tall) {
         // Phones: words above and below the collage.
-        const word = Math.min(0.62, Math.max(0.5, vw / 700));
         const wx = Math.max(28, vw * 0.09);
         const wy = margin + 6;
+        const fitFor = (w: number) =>
+          Math.min(
+            (vw - margin * 2) / next.W,
+            (vh - (72 * w + wy + 16) * 2) / next.H,
+          );
+        // The words zoom with the collage.
+        const word = Math.min(0.62, fitFor(0.62) * 1.15);
         const band = 72 * word + wy + 16;
-        const s = Math.min((vw - margin * 2) / next.W, (vh - band * 2) / next.H);
+        const s = fitFor(word);
         setLayout(next);
         setFit({
           s,
@@ -185,22 +223,31 @@ export default function Home() {
       }
       // Wide screens: "Developer" above the collage, "Artist" below it, and the thumbnails contained
       // in the space between.
-      const word = Math.min(1, Math.max(0.6, vw / 1500));
-      const wordH = 84 * word; // the word plus its icon
+      // Everything zooms together to fit the window: the words scale with the collage.
       const gap = 14;
+      const fitFor = (w: number) => {
+        const band = margin + 84 * w + gap; // 84: the word plus its icon
+        return Math.min((vw - margin * 2) / next.W, (vh - band * 2) / next.H);
+      };
+      const word = Math.min(1, fitFor(1) * 1.3);
+      const wordH = 84 * word;
       const band = margin + wordH + gap;
-      const s = Math.min((vw - margin * 2) / next.W, (vh - band * 2) / next.H);
+      const s = fitFor(word);
       const ox = (vw - next.W * s) / 2;
       const oy = band + (vh - band * 2 - next.H * s) / 2;
+      // The words sit out toward the sides of the screen, above and below the collage.
+      const side = (edge: number) => margin + (edge - margin) * 0.3;
       setLayout(next);
       setFit({
         s,
         ox,
         oy,
         word,
-        // Line the words up with the collage's left and right edges.
-        dev: { left: ox, top: oy - gap - wordH },
-        art: { right: vw - (ox + next.W * s), bottom: vh - (oy + next.H * s) - gap - wordH },
+        dev: { left: side(ox), top: oy - gap - wordH },
+        art: {
+          right: side(vw - (ox + next.W * s)),
+          bottom: vh - (oy + next.H * s) - gap - wordH,
+        },
       });
     };
     onResize();
@@ -212,10 +259,21 @@ export default function Home() {
   // and toward the hover arrangement.
   useEffect(() => {
     const n = items.length;
-    itemPos.current = Array.from({ length: n }, (_, i) => itemPos.current[i] ?? { x: 0, y: 0 });
-    itemVel.current = Array.from({ length: n }, (_, i) => itemVel.current[i] ?? { x: 0, y: 0 });
-    itemScale.current = Array.from({ length: n }, (_, i) => itemScale.current[i] ?? 1);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    itemPos.current = Array.from(
+      { length: n },
+      (_, i) => itemPos.current[i] ?? { x: 0, y: 0 },
+    );
+    itemVel.current = Array.from(
+      { length: n },
+      (_, i) => itemVel.current[i] ?? { x: 0, y: 0 },
+    );
+    itemScale.current = Array.from(
+      { length: n },
+      (_, i) => itemScale.current[i] ?? 1,
+    );
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
     // Measure the words, now laid out at this size, for the line anchors.
     const vp = viewportRef.current;
@@ -262,7 +320,11 @@ export default function Home() {
           // Start where the line leaves the oval around the word.
           const dx = bx - ax;
           const dy = by - ay;
-          const k = 1 / Math.sqrt((dx * dx) / (a.rx * a.rx) + (dy * dy) / (a.ry * a.ry) || 1);
+          const k =
+            1 /
+            Math.sqrt(
+              (dx * dx) / (a.rx * a.rx) + (dy * dy) / (a.ry * a.ry) || 1,
+            );
           line.setAttribute("x1", String(ax + dx * Math.min(k, 1)));
           line.setAttribute("y1", String(ay + dy * Math.min(k, 1)));
           line.setAttribute("x2", String(bx));
@@ -286,7 +348,11 @@ export default function Home() {
         const d = Math.hypot(dx, dy) || 1;
         const f = Math.exp(-d / REACH);
         const push = PUSH * f * fit.s;
-        return { x: t.x + (dx / d) * push, y: t.y + (dy / d) * push, s: 1 - SHRINK * f };
+        return {
+          x: t.x + (dx / d) * push,
+          y: t.y + (dy / d) * push,
+          s: 1 - SHRINK * f,
+        };
       });
 
       if (reduce) {
@@ -297,12 +363,26 @@ export default function Home() {
           itemScale.current[i] = g.s;
         });
       } else {
-        const step = (p: Vec, v: Vec, gx: number, gy: number, k: number, damp: number) => {
+        const step = (
+          p: Vec,
+          v: Vec,
+          gx: number,
+          gy: number,
+          k: number,
+          damp: number,
+        ) => {
           v.x = (v.x + (gx - p.x) * k) * damp;
           v.y = (v.y + (gy - p.y) * k) * damp;
           p.x += v.x;
           p.y += v.y;
-          if (Math.abs(gx - p.x) + Math.abs(gy - p.y) + Math.abs(v.x) + Math.abs(v.y) > 0.05) busy = true;
+          if (
+            Math.abs(gx - p.x) +
+              Math.abs(gy - p.y) +
+              Math.abs(v.x) +
+              Math.abs(v.y) >
+            0.05
+          )
+            busy = true;
           else {
             p.x = gx;
             p.y = gy;
@@ -345,7 +425,12 @@ export default function Home() {
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     if (drag.current.id !== -1) return;
-    drag.current = { id: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false };
+    drag.current = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+    };
     suppressClick.current = false;
   };
 
@@ -390,11 +475,18 @@ export default function Home() {
     fontFamily: "'Maragsa', serif",
     lineHeight: 1,
   };
-  const iconStyle: React.CSSProperties = { imageRendering: "pixelated", userSelect: "none", pointerEvents: "none" };
+  const iconStyle: React.CSSProperties = {
+    imageRendering: "pixelated",
+    userSelect: "none",
+    pointerEvents: "none",
+  };
   const icon = Math.round(90 * fit.word);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden" style={{ backgroundColor: "#f2ede7" }}>
+    <div
+      className="flex h-dvh flex-col overflow-hidden"
+      style={{ backgroundColor: "#f2ede7" }}
+    >
       <Navbar />
 
       <div
@@ -403,103 +495,157 @@ export default function Home() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className={`relative min-h-0 flex-1 select-none overflow-hidden ${grabbing ? "cursor-grabbing" : "cursor-grab"}`}
+        className={`relative min-h-0 flex-1 select-none overflow-hidden ${
+          grabbing ? "cursor-grabbing" : "cursor-grab"
+        }`}
         style={{ touchAction: "none" }}
       >
-        {/* Faint lines from each word to its projects */}
-        <svg aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-full w-full overflow-visible">
-          <g stroke="#2d2d2d" strokeOpacity="0.22" strokeWidth="1">
-            {items.map((it, i) => (
-              <line
+        <>
+          {/* Faint lines from each word to its projects */}
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 top-0 h-full w-full overflow-visible"
+          >
+            <g stroke="#2d2d2d" strokeOpacity="0.22" strokeWidth="1">
+              {items.map((it, i) => (
+                <line
+                  key={it.title}
+                  ref={(el) => {
+                    lineRefs.current[i] = el;
+                  }}
+                />
+              ))}
+            </g>
+          </svg>
+
+          {items.map((it, i) => {
+            const external = isExternal(it.href);
+            return (
+              <Link
                 key={it.title}
                 ref={(el) => {
-                  lineRefs.current[i] = el;
+                  itemRefs.current[i] = el;
                 }}
-              />
-            ))}
-          </g>
-        </svg>
+                href={it.href}
+                aria-label={`${it.title}${external ? " (opens in a new tab)" : ""}`}
+                draggable={false}
+                onClick={onOpenCheck}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") setHover(i);
+                }}
+                onPointerLeave={() => setHover(-1)}
+                onFocus={() => setHover(i)}
+                onBlur={() => setHover(-1)}
+                {...(external
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : {})}
+                className="group absolute z-10 block outline-none"
+                style={{
+                  left: fit.ox + (it.x - it.w / 2) * fit.s,
+                  top: fit.oy + (it.y - it.h / 2) * fit.s,
+                  width: it.w * fit.s,
+                  // Scale and tilt around the picture's centre, not the caption's.
+                  transformOrigin: `${(it.w * fit.s) / 2}px ${(it.h * fit.s) / 2}px`,
+                }}
+              >
+                <div
+                  className="relative overflow-hidden rounded-[3px] group-focus-visible:ring-2 group-focus-visible:ring-[#d55555]"
+                  style={{ height: it.h * fit.s }}
+                >
+                  <Image
+                    src={it.image}
+                    alt=""
+                    fill
+                    sizes="340px"
+                    draggable={false}
+                    className="pointer-events-none object-cover"
+                  />
+                </div>
+                {/* Title, shown on hover, on a label so it stays readable over other pictures */}
+                <p
+                  className={`pointer-events-none absolute z-10 w-max ${
+                    // Bottom row: put the title above the picture so it stays on screen.
+                    it.y + it.h / 2 > layout.H * 0.85
+                      ? "bottom-full mb-1"
+                      : "top-full mt-1"
+                  } max-w-[22rem] rounded-[2px] bg-[#f2ede7] px-1.5 py-0.5 text-[13px] leading-snug text-[#2d2d2d] opacity-0 shadow-[0_1px_0_rgba(45,45,45,0.08)] group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:transition-opacity motion-safe:duration-200 ${
+                    it.x > layout.W * 0.62 ? "right-0 text-right" : "left-0"
+                  }`}
+                >
+                  {it.title}
+                </p>
+              </Link>
+            );
+          })}
 
-        {items.map((it, i) => {
-          const external = isExternal(it.href);
-          return (
-            <Link
-              key={it.title}
-              ref={(el) => {
-                itemRefs.current[i] = el;
-              }}
-              href={it.href}
-              aria-label={`${it.title}${external ? " (opens in a new tab)" : ""}`}
-              draggable={false}
-              onClick={onOpenCheck}
-              onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") setHover(i);
-              }}
-              onPointerLeave={() => setHover(-1)}
-              onFocus={() => setHover(i)}
-              onBlur={() => setHover(-1)}
-              {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="group absolute z-10 block outline-none"
-              style={{
-                left: fit.ox + (it.x - it.w / 2) * fit.s,
-                top: fit.oy + (it.y - it.h / 2) * fit.s,
-                width: it.w * fit.s,
-                // Scale and tilt around the picture's centre, not the caption's.
-                transformOrigin: `${(it.w * fit.s) / 2}px ${(it.h * fit.s) / 2}px`,
-              }}
+          {/* Developer, top left */}
+          <div
+            ref={(el) => {
+              hubRefs.current.dev = el;
+            }}
+            className="absolute z-20"
+            style={{ top: fit.dev.top, left: fit.dev.left }}
+          >
+            <div
+              className="flex items-baseline whitespace-nowrap"
+              style={{ gap: 12 * fit.word }}
             >
-              <div
-                className="relative overflow-hidden rounded-[3px] group-focus-visible:ring-2 group-focus-visible:ring-[#d55555]"
-                style={{ height: it.h * fit.s }}
+              <HoverWord
+                text="Developer"
+                style={{ ...wordStyle, fontSize: 72 * fit.word }}
+              />
+              <span
+                style={{
+                  display: "inline-flex",
+                  transform: `translate(${-30 * fit.word}px, ${20 * fit.word}px)`,
+                }}
               >
-                <Image src={it.image} alt="" fill sizes="340px" draggable={false} className="pointer-events-none object-cover" />
-              </div>
-              {/* Title, shown on hover, on a label so it stays readable over other pictures */}
-              <p
-                className={`pointer-events-none absolute z-10 w-max ${
-                  // Bottom row: put the title above the picture so it stays on screen.
-                  it.y + it.h / 2 > layout.H * 0.85 ? "bottom-full mb-1" : "top-full mt-1"
-                } max-w-[22rem] rounded-[2px] bg-[#f2ede7] px-1.5 py-0.5 text-[13px] leading-snug text-[#2d2d2d] opacity-0 shadow-[0_1px_0_rgba(45,45,45,0.08)] group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:transition-opacity motion-safe:duration-200 ${
-                  it.x > layout.W * 0.62 ? "right-0 text-right" : "left-0"
-                }`}
+                <Image
+                  src="/pix_cursor.png"
+                  alt=""
+                  width={icon}
+                  height={icon}
+                  priority
+                  style={iconStyle}
+                />
+              </span>
+            </div>
+          </div>
+
+          {/* Artist, bottom right */}
+          <div
+            ref={(el) => {
+              hubRefs.current.art = el;
+            }}
+            className="absolute z-20"
+            style={{ bottom: fit.art.bottom, right: fit.art.right }}
+          >
+            <div
+              className="flex items-baseline whitespace-nowrap"
+              style={{ gap: 12 * fit.word }}
+            >
+              <span
+                style={{
+                  display: "inline-flex",
+                  transform: `translate(${15 * fit.word}px, ${20 * fit.word}px)`,
+                }}
               >
-                {it.title}
-              </p>
-            </Link>
-          );
-        })}
-
-        {/* Developer, top left */}
-        <div
-          ref={(el) => {
-            hubRefs.current.dev = el;
-          }}
-          className="absolute z-20"
-          style={{ top: fit.dev.top, left: fit.dev.left }}
-        >
-          <div className="flex items-baseline whitespace-nowrap" style={{ gap: 12 * fit.word }}>
-            <HoverWord text="Developer" style={{ ...wordStyle, fontSize: 72 * fit.word }} />
-            <span style={{ display: "inline-flex", transform: `translate(${-30 * fit.word}px, ${20 * fit.word}px)` }}>
-              <Image src="/pix_cursor.png" alt="" width={icon} height={icon} priority style={iconStyle} />
-            </span>
+                <Image
+                  src="/pix_star.png"
+                  alt=""
+                  width={icon}
+                  height={icon}
+                  priority
+                  style={iconStyle}
+                />
+              </span>
+              <HoverWord
+                text="Artist"
+                style={{ ...wordStyle, fontSize: 72 * fit.word }}
+              />
+            </div>
           </div>
-        </div>
-
-        {/* Artist, bottom right */}
-        <div
-          ref={(el) => {
-            hubRefs.current.art = el;
-          }}
-          className="absolute z-20"
-          style={{ bottom: fit.art.bottom, right: fit.art.right }}
-        >
-          <div className="flex items-baseline whitespace-nowrap" style={{ gap: 12 * fit.word }}>
-            <span style={{ display: "inline-flex", transform: `translate(${15 * fit.word}px, ${20 * fit.word}px)` }}>
-              <Image src="/pix_star.png" alt="" width={icon} height={icon} priority style={iconStyle} />
-            </span>
-            <HoverWord text="Artist" style={{ ...wordStyle, fontSize: 72 * fit.word }} />
-          </div>
-        </div>
+        </>
       </div>
     </div>
   );
