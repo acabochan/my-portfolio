@@ -1,869 +1,506 @@
 "use client";
 
-import React, { useRef, useState, useEffect, useMemo } from "react";
-import * as THREE from "three";
-import { useRouter } from "next/navigation";
-import Navbar from "@/components/navbar";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import Navbar from "@/components/navbar";
 import HoverWord from "@/components/HoverWord";
+import { projects as codeProjects } from "./code/projects";
+import { projects as artProjects } from "./art/projects";
+import { homeThumb } from "./homeThumbs";
 
-type Card = {
-  id: "about" | "code" | "art";
-  title: string;
-  icon: string;
-  color: string;
-  route: string;
-  preview: string;
+/*
+  "Developer" sits in the top-left corner and "Artist" in the bottom-right. The project thumbnails
+  float in a loose cloud between them, each tied to its word by a faint line (code → Developer,
+  art → Artist).
+
+  - Drag anywhere to pull everything around: the pictures trail behind, shake and tilt, and spring
+    back into place when you let go.
+  - Hover a picture to enlarge it; its neighbours shrink a little and ease out of the way.
+
+  Thumbnail positions are in a design space (W × H) scaled to fit the middle of the screen. Each entry
+  is [project title, centre x, centre y, width]. Titles must match code/projects.ts and art/projects.ts.
+*/
+
+type Slot = [title: string, x: number, y: number, w: number];
+type Layout = { W: number; H: number; thumb: number; slots: Slot[] };
+
+const CODE_TITLES = new Set([
+  "Real Time Procedural Ocean & Island Generator",
+  "Good Samaritan Shelter Website Redesign",
+  "Trial & Error",
+]);
+
+const WIDE: Layout = {
+  W: 1300,
+  H: 713,
+  thumb: 1,
+  slots: [
+    ["Good Samaritan Shelter Website Redesign", 290, 216, 240],
+    ["Tagay", 501, 357, 150],
+    ["Real Time Procedural Ocean & Island Generator", 655, 124, 330],
+    ["I’m Busog (Busog na Ako)", 926, 130, 180],
+    ["Lets Play Dolls", 1166, 100, 268],
+    ["Trial & Error", 135, 423, 270],
+    ["Can I Dance Too? (Pwede rin ba akong sumayaw?)", 742, 377, 300],
+    ["Thanks For Resisting", 1023, 322, 230],
+    ["Manananggal", 416, 551, 260],
+    ["Sigarilyo", 155, 627, 230],
+    ["What Are Your Thoughts on Jollibee?", 682, 596, 240],
+  ],
 };
 
-type DragState = {
-  active: boolean;
-  object: THREE.Object3D | null;
-  prevMouse: { x: number; y: number };
+const TALL: Layout = {
+  W: 588,
+  H: 1060,
+  thumb: 1,
+  slots: [
+    ["Real Time Procedural Ocean & Island Generator", 165, 124, 330],
+    ["Good Samaritan Shelter Website Redesign", 464, 120, 240],
+    ["Trial & Error", 180, 352, 240],
+    ["I’m Busog (Busog na Ako)", 389, 337, 150],
+    ["Tagay", 533, 330, 110],
+    ["Lets Play Dolls", 449, 527, 270],
+    ["Can I Dance Too? (Pwede rin ba akong sumayaw?)", 150, 569, 300],
+    ["Thanks For Resisting", 439, 737, 250],
+    ["Manananggal", 170, 781, 260],
+    ["Sigarilyo", 439, 939, 250],
+    ["What Are Your Thoughts on Jollibee?", 180, 970, 240],
+  ],
 };
 
-type HoverAnimState = {
-  visible: boolean;
-  currentId: Card["id"] | null;
-  enterStart: number;
-  exitStart: number;
-  exiting: boolean;
+type Project = { title: string; image: string; href: string; ratio: number };
+
+const allProjects: Project[] = [
+  ...codeProjects.map((p) => ({ title: p.title, image: homeThumb(p.image), href: p.link ?? "/code", ratio: 3 / 4 })),
+  ...artProjects
+    .filter((p) => typeof (p as { title?: string }).title === "string")
+    .map((p) => ({
+      title: (p as { title: string }).title,
+      image: homeThumb(p.image),
+      href: (p as { link?: string }).link ?? "/art",
+      ratio: p.height / p.width,
+    })),
+];
+
+type Hub = "dev" | "art";
+type Item = Project & { hub: Hub; x: number; y: number; w: number; h: number; lag: number };
+
+function itemsFor(layout: Layout): Item[] {
+  return layout.slots.flatMap(([title, x, y, baseW], i) => {
+    const w = baseW * layout.thumb;
+    const p = allProjects.find((q) => q.title === title);
+    if (!p) return [];
+    let width = w;
+    let h = w * p.ratio;
+    if (h > w * 1.35) {
+      h = w * 1.35;
+      width = h / p.ratio;
+    }
+    // Each picture follows the drag at its own pace, so the lines stretch unevenly.
+    const lag = 0.08 + ((i * 37) % 7) * 0.012;
+    return [{ ...p, hub: CODE_TITLES.has(title) ? "dev" : "art", x, y, w: width, h, lag }];
+  });
+}
+
+const isExternal = (href: string) => /^https?:\/\//.test(href);
+const DRAG_THRESHOLD = 5;
+
+// Hover: how much the hovered picture grows, how far its neighbours move away and how much they
+// shrink at most, and how quickly that falls off with distance (in design units).
+const HOVER_SCALE = 1.22;
+const PUSH = 26;
+const SHRINK = 0.12;
+const REACH = 300;
+
+type Vec = { x: number; y: number };
+type Fit = {
+  s: number;
+  ox: number;
+  oy: number;
+  word: number;
+  // Where the two words sit, as CSS offsets inside the canvas.
+  dev: { left: number; top: number };
+  art: { right: number; bottom: number };
 };
 
-const DiceHomepage = () => {
-  const router = useRouter();
+export default function Home() {
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const hubRefs = useRef<Record<Hub, HTMLDivElement | null>>({ dev: null, art: null });
+  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const lineRefs = useRef<(SVGLineElement | null)[]>([]);
 
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [layout, setLayout] = useState<Layout>(WIDE);
+  const [fit, setFit] = useState<Fit>({ s: 1, ox: 0, oy: 0, word: 1, dev: { left: 40, top: 40 }, art: { right: 40, bottom: 40 } });
+  const [grabbing, setGrabbing] = useState(false);
+  const items = itemsFor(layout);
 
-  const [hoveredCardId, setHoveredCardId] = useState<Card["id"] | null>(null);
-  const [sceneReady, setSceneReady] = useState(false);
-
-  const sceneRef = useRef<THREE.Scene | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
-  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const diceGroupsRef = useRef<THREE.Group[]>([]);
-
-  // PERF: keep fast-moving values in refs (no re-render on mousemove)
-  const hoveredCardIdRef = useRef<Card["id"] | null>(null);
-  useEffect(() => {
-    hoveredCardIdRef.current = hoveredCardId;
-  }, [hoveredCardId]);
-
-  const mouseNdcRef = useRef(new THREE.Vector2(0, 0));
-  const mousePosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 }); // px inside container
-  const needsPickRef = useRef(false);
-
-  const dragRef = useRef<DragState>({
-    active: false,
-    object: null,
-    prevMouse: { x: 0, y: 0 },
+  // Where each word's lines start (its centre, in viewport px, at rest).
+  const anchors = useRef<Record<Hub, Vec & { rx: number; ry: number }>>({
+    dev: { x: 0, y: 0, rx: 0, ry: 0 },
+    art: { x: 0, y: 0, rx: 0, ry: 0 },
   });
 
-  // Hover preview DOM element (moved by style, not state)
-  const hoverElRef = useRef<HTMLDivElement | null>(null);
+  // Drag offset (screen px) and each element's current offset, sprung toward it.
+  const target = useRef<Vec>({ x: 0, y: 0 });
+  const hubPos = useRef<Vec>({ x: 0, y: 0 });
+  const hubVel = useRef<Vec>({ x: 0, y: 0 });
+  const itemPos = useRef<Vec[]>([]);
+  const itemVel = useRef<Vec[]>([]);
+  const itemScale = useRef<number[]>([]);
+  const hovered = useRef(-1);
+  const dragging = useRef(false);
+  const raf = useRef<number | null>(null);
+  const drag = useRef({ id: -1, startX: 0, startY: 0, moved: false });
+  const suppressClick = useRef(false);
+  const kick = useRef<() => void>(() => {});
 
-  // Hover animation state (stored in ref, applied in animate loop)
-  const hoverAnimRef = useRef<HoverAnimState>({
-    visible: false,
-    currentId: null,
-    enterStart: 0,
-    exitStart: 0,
-    exiting: false,
-  });
-
-  // which preview image to show (rarely changes, OK as state)
-  const [hoverPreviewSrc, setHoverPreviewSrc] = useState<string>("/about_me.gif");
-
-  const cards: Card[] = useMemo(
-    () => [
-      {
-        id: "about",
-        title: "About Me",
-        icon: "👤",
-        color: "#f4a261",
-        route: "/about",
-        preview: "/about_me.gif",
-      },
-      {
-        id: "code",
-        title: "Code",
-        icon: "</>",
-        color: "#e76f51",
-        route: "/code",
-        preview: "/code.png",
-      },
-      {
-        id: "art",
-        title: "Art",
-        icon: "✨",
-        color: "#2a9d8f",
-        route: "/art",
-        preview: "/art.gif",
-      },
-    ],
-    []
-  );
-
+  // Pick the layout and fit the thumbnail cloud between the two corner words.
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    let cleanupFn: (() => void) | null = null;
-
-    const initTimeout = window.setTimeout(() => {
-      cleanupFn = initScene();
-    }, 50);
-
-    const initScene = (): (() => void) | null => {
-      const containerNow = containerRef.current;
-      if (!containerNow) return null;
-
-      // --- Scene
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color("#f2ede7");
-      sceneRef.current = scene;
-
-      const width = containerNow.clientWidth;
-      const height = containerNow.clientHeight;
-
-      if (width === 0 || height === 0) {
-        // try again a bit later if container hasn't laid out yet
-        const retry = window.setTimeout(() => {
-          cleanupFn = initScene();
-        }, 80);
-        return () => window.clearTimeout(retry);
+    const onResize = () => {
+      const vp = viewportRef.current;
+      if (!vp) return;
+      const vw = vp.clientWidth;
+      const vh = vp.clientHeight;
+      const tall = vw / vh < 0.9;
+      const next = tall ? TALL : WIDE;
+      const margin = tall ? 20 : Math.max(24, Math.min(48, vw * 0.03));
+      if (tall) {
+        // Phones: words above and below the collage.
+        const word = Math.min(0.62, Math.max(0.5, vw / 700));
+        const wx = Math.max(28, vw * 0.09);
+        const wy = margin + 6;
+        const band = 72 * word + wy + 16;
+        const s = Math.min((vw - margin * 2) / next.W, (vh - band * 2) / next.H);
+        setLayout(next);
+        setFit({
+          s,
+          ox: (vw - next.W * s) / 2,
+          oy: band + (vh - band * 2 - next.H * s) / 2,
+          word,
+          dev: { left: wx, top: wy },
+          art: { right: wx, bottom: wy },
+        });
+        return;
       }
-
-      // --- Camera
-      const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 1000);
-      camera.position.set(0, 2.9, 9.2);
-      camera.lookAt(0, 0, 0);
-      cameraRef.current = camera;
-
-      // --- Renderer
-      const renderer = new THREE.WebGLRenderer({
-        antialias: false,
-        alpha: true,
-        powerPreference: "high-performance",
+      // Wide screens: "Developer" above the collage, "Artist" below it, and the thumbnails contained
+      // in the space between.
+      const word = Math.min(1, Math.max(0.6, vw / 1500));
+      const wordH = 84 * word; // the word plus its icon
+      const gap = 14;
+      const band = margin + wordH + gap;
+      const s = Math.min((vw - margin * 2) / next.W, (vh - band * 2) / next.H);
+      const ox = (vw - next.W * s) / 2;
+      const oy = band + (vh - band * 2 - next.H * s) / 2;
+      setLayout(next);
+      setFit({
+        s,
+        ox,
+        oy,
+        word,
+        // Line the words up with the collage's left and right edges.
+        dev: { left: ox, top: oy - gap - wordH },
+        art: { right: vw - (ox + next.W * s), bottom: vh - (oy + next.H * s) - gap - wordH },
       });
-      renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-      renderer.shadowMap.enabled = false;
+    };
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
-      while (containerNow.firstChild) {
-        containerNow.removeChild(containerNow.firstChild);
-      }
-      containerNow.appendChild(renderer.domElement);
-      rendererRef.current = renderer;
+  // Animation loop: springs pull everything toward the drag offset (or home, once released),
+  // and toward the hover arrangement.
+  useEffect(() => {
+    const n = items.length;
+    itemPos.current = Array.from({ length: n }, (_, i) => itemPos.current[i] ?? { x: 0, y: 0 });
+    itemVel.current = Array.from({ length: n }, (_, i) => itemVel.current[i] ?? { x: 0, y: 0 });
+    itemScale.current = Array.from({ length: n }, (_, i) => itemScale.current[i] ?? 1);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      // --- Lights
-      scene.add(new THREE.AmbientLight(0xffd4a3, 0.7));
-      const directionalLight = new THREE.DirectionalLight(0xd55555, 1.2);
-      directionalLight.position.set(5, 8, 5);
-      scene.add(directionalLight);
-
-      const accentLight = new THREE.DirectionalLight(0xd55555, 0.5);
-      accentLight.position.set(-3, 3, -3);
-      scene.add(accentLight);
-
-      // --- Shaders
-      const ditherGLSL = `
-        float dither4x4(vec2 position, float brightness) {
-          float x = mod(position.x, 4.0);
-          float y = mod(position.y, 4.0);
-          float limit = 0.0;
-
-          if (x < 0.5 && y < 0.5) limit = 0.0625;
-          else if (x >= 1.0 && x < 2.0 && y < 0.5) limit = 0.5625;
-          else if (x >= 2.0 && x < 3.0 && y < 0.5) limit = 0.1875;
-          else if (x >= 3.0 && y < 0.5) limit = 0.6875;
-          else if (x < 0.5 && y >= 1.0 && y < 2.0) limit = 0.8125;
-          else if (x >= 1.0 && x < 2.0 && y >= 1.0 && y < 2.0) limit = 0.3125;
-          else if (x >= 2.0 && x < 3.0 && y >= 1.0 && y < 2.0) limit = 0.9375;
-          else if (x >= 3.0 && y >= 1.0 && y < 2.0) limit = 0.4375;
-          else if (x < 0.5 && y >= 2.0 && y < 3.0) limit = 0.25;
-          else if (x >= 1.0 && x < 2.0 && y >= 2.0 && y < 3.0) limit = 0.75;
-          else if (x >= 2.0 && x < 3.0 && y >= 2.0 && y < 3.0) limit = 0.125;
-          else if (x >= 3.0 && y >= 2.0 && y < 3.0) limit = 0.625;
-          else if (x < 0.5 && y >= 3.0) limit = 1.0;
-          else if (x >= 1.0 && x < 2.0 && y >= 3.0) limit = 0.5;
-          else if (x >= 2.0 && x < 3.0 && y >= 3.0) limit = 0.875;
-          else if (x >= 3.0 && y >= 3.0) limit = 0.375;
-
-          return step(limit, brightness);
-        }
-      `;
-
-      const diceVertexShader = `
-        varying vec3 vNormal;
-        void main() {
-          vNormal = normalize(normalMatrix * normal);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `;
-
-      const diceFragmentShader = `
-        varying vec3 vNormal;
-        ${ditherGLSL}
-        void main() {
-          vec3 lightDir = normalize(vec3(1.0, 1.0, 1.0));
-          float NdotL = dot(normalize(vNormal), lightDir);
-          float lighting = NdotL * 0.5 + 0.5;
-
-          vec3 color1 = vec3(0.02, 0.66, 0.58);
-          vec3 color2 = vec3(0.39, 0.05, 0.25);
-          vec3 color3 = vec3(0.84, 0.33, 0.33);
-          vec3 color4 = vec3(0.95, 0.93, 0.91);
-
-          vec3 color;
-          if (lighting < 0.25) color = mix(color1, color2, lighting / 0.25);
-          else if (lighting < 0.5) color = mix(color2, color3, (lighting - 0.25) / 0.25);
-          else color = mix(color3, color4, (lighting - 0.5) / 0.5);
-
-          float brightness = dot(color, vec3(0.3333));
-          float dither = dither4x4(gl_FragCoord.xy * 0.5, brightness);
-          float quantized = floor(brightness * 3.0 + dither) / 3.0;
-
-          vec3 finalColor;
-          if (quantized < 0.33) finalColor = color1;
-          else if (quantized < 0.66) finalColor = color2;
-          else if (quantized < 0.85) finalColor = color3;
-          else finalColor = color4;
-
-          gl_FragColor = vec4(finalColor, 1.0);
-        }
-      `;
-
-      const makeDiceMaterial = () =>
-        new THREE.ShaderMaterial({
-          vertexShader: diceVertexShader,
-          fragmentShader: diceFragmentShader,
-        });
-
-      const makeDitheredTextureMaterial = (texture: THREE.Texture) => {
-        texture.magFilter = THREE.NearestFilter;
-        texture.minFilter = THREE.NearestFilter;
-        texture.needsUpdate = true;
-
-        return new THREE.ShaderMaterial({
-          transparent: true,
-          uniforms: { uMap: { value: texture } },
-          vertexShader: `
-            varying vec2 vUv;
-            void main() {
-              vUv = uv;
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            }
-          `,
-          fragmentShader: `
-            uniform sampler2D uMap;
-            varying vec2 vUv;
-            ${ditherGLSL}
-            void main() {
-              vec4 tex = texture2D(uMap, vUv);
-              if (tex.a < 0.05) discard;
-
-              float brightness = dot(tex.rgb, vec3(0.3333));
-              float d = dither4x4(gl_FragCoord.xy * 0.5, brightness);
-
-              float levels = 4.0;
-              float q = floor(brightness * (levels - 1.0) + d) / (levels - 1.0);
-              gl_FragColor = vec4(vec3(q), 1.0);
-            }
-          `,
-        });
-      };
-
-      function createRoundedBoxGeometry(
-        width: number,
-        height: number,
-        depth: number,
-        radius: number,
-        smoothness: number
-      ) {
-        const shape = new THREE.Shape();
-        const eps = 0.00001;
-
-        shape.absarc(eps, eps, eps, -Math.PI / 2, -Math.PI, true);
-        shape.absarc(eps, height - radius * 2, eps, Math.PI, Math.PI / 2, true);
-        shape.absarc(width - radius * 2, height - radius * 2, eps, Math.PI / 2, 0, true);
-        shape.absarc(width - radius * 2, eps, eps, 0, -Math.PI / 2, true);
-
-        const geometry = new THREE.ExtrudeGeometry(shape, {
-          depth: depth - radius * 2,
-          bevelEnabled: true,
-          bevelSegments: smoothness,
-          steps: 1,
-          bevelSize: radius,
-          bevelThickness: radius,
-          curveSegments: smoothness,
-        });
-
-        geometry.center();
-        return geometry;
-      }
-
-      function drawDiceDots(ctx: CanvasRenderingContext2D, number: number, color: string) {
-        const dotRadius = 32;
-        const positions: Record<number, [number, number][]> = {
-          1: [[128, 128]],
-          2: [
-            [70, 70],
-            [186, 186],
-          ],
-          3: [
-            [70, 70],
-            [128, 128],
-            [186, 186],
-          ],
-          4: [
-            [70, 70],
-            [186, 70],
-            [70, 186],
-            [186, 186],
-          ],
-          5: [
-            [70, 70],
-            [186, 70],
-            [128, 128],
-            [70, 186],
-            [186, 186],
-          ],
-          6: [
-            [70, 70],
-            [186, 70],
-            [70, 128],
-            [186, 128],
-            [70, 186],
-            [186, 186],
-          ],
+    // Measure the words, now laid out at this size, for the line anchors.
+    const vp = viewportRef.current;
+    if (vp) {
+      const base = vp.getBoundingClientRect();
+      (["dev", "art"] as const).forEach((k) => {
+        const el = hubRefs.current[k];
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        anchors.current[k] = {
+          x: r.left + r.width / 2 - base.left - hubPos.current.x,
+          y: r.top + r.height / 2 - base.top - hubPos.current.y,
+          // The lines stop on an oval just outside the word, so they burst out from around it.
+          rx: r.width / 2 + 22 * fit.word,
+          ry: r.height / 2 + 18 * fit.word,
         };
+      });
+    }
 
-        ctx.fillStyle = color;
-        (positions[number] || []).forEach(([x, y]) => {
-          ctx.beginPath();
-          ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
-
-      function addDiceDots(diceMesh: THREE.Object3D) {
-        const allFaces = [
-          { number: 1, face: "front", color: "#d55555" },
-          { number: 6, face: "back", color: "#2d2d2d" },
-          { number: 3, face: "left", color: "#d55555" },
-          { number: 4, face: "right", color: "#2d2d2d" },
-          { number: 2, face: "top", color: "#d55555" },
-          { number: 5, face: "bottom", color: "#2d2d2d" },
-        ] as const;
-
-        allFaces.forEach((faceConfig) => {
-          const c = document.createElement("canvas");
-          c.width = 256;
-          c.height = 256;
-          const ctx = c.getContext("2d");
-          if (!ctx) return;
-
-          ctx.clearRect(0, 0, 256, 256);
-          drawDiceDots(ctx, faceConfig.number, faceConfig.color);
-
-          const texture = new THREE.CanvasTexture(c);
-          const faceGeometry = new THREE.PlaneGeometry(1.3, 1.3);
-          const faceMaterial = makeDitheredTextureMaterial(texture);
-          const faceMesh = new THREE.Mesh(faceGeometry, faceMaterial);
-
-          if (faceConfig.face === "front") faceMesh.position.z = 1.26;
-          else if (faceConfig.face === "back") {
-            faceMesh.position.z = -1.26;
-            faceMesh.rotation.y = Math.PI;
-          } else if (faceConfig.face === "left") {
-            faceMesh.position.x = -1.26;
-            faceMesh.rotation.y = -Math.PI / 2;
-          } else if (faceConfig.face === "right") {
-            faceMesh.position.x = 1.26;
-            faceMesh.rotation.y = Math.PI / 2;
-          } else if (faceConfig.face === "top") {
-            faceMesh.position.y = 1.26;
-            faceMesh.rotation.x = -Math.PI / 2;
-          } else if (faceConfig.face === "bottom") {
-            faceMesh.position.y = -1.26;
-            faceMesh.rotation.x = Math.PI / 2;
-          }
-
-          diceMesh.add(faceMesh);
-        });
-      }
-
-      // --- Dice
-      diceGroupsRef.current = [];
-      const BASE_DICE_SCALE = 0.05;
-
-      const d6Group = new THREE.Group();
-      const d6Geo = createRoundedBoxGeometry(2.5, 2.5, 2.5, 0.15, 6);
-      const d6Mat = makeDiceMaterial();
-      const d6 = new THREE.Mesh(d6Geo, d6Mat);
-      addDiceDots(d6);
-      d6Group.add(d6);
-      d6Group.position.set(2.15, -0.75, -0.2);
-      d6Group.rotation.set(-0.35, 0.55, 0.0);
-      d6Group.scale.setScalar(0.02);
-      d6Group.userData = { cardId: "code" as const, baseRot: d6Group.rotation.clone() };
-      scene.add(d6Group);
-      diceGroupsRef.current.push(d6Group);
-
-      const d20Group = new THREE.Group();
-      const d20Geo = new THREE.IcosahedronGeometry(1.35);
-      const d20Mat = makeDiceMaterial();
-      const d20 = new THREE.Mesh(d20Geo, d20Mat);
-      d20Group.add(d20);
-      d20Group.position.set(-2.15, -0.9, -0.15);
-      d20Group.rotation.set(0.15, 0.35, 0.0);
-      d20Group.scale.setScalar(BASE_DICE_SCALE);
-      d20Group.userData = { cardId: "art" as const, baseRot: d20Group.rotation.clone() };
-      scene.add(d20Group);
-      diceGroupsRef.current.push(d20Group);
-
-      const d4Group = new THREE.Group();
-      const d4Geo = new THREE.TetrahedronGeometry(1.05);
-      const d4Mat = makeDiceMaterial();
-      const d4 = new THREE.Mesh(d4Geo, d4Mat);
-      d4Group.add(d4);
-      d4Group.position.set(-0.5, 1.15, 0.5);
-      d4Group.rotation.set(2.25, -2.0, 2.25);
-      d4Group.scale.setScalar(BASE_DICE_SCALE);
-      d4Group.userData = { cardId: "about" as const, baseRot: d4Group.rotation.clone() };
-      scene.add(d4Group);
-      diceGroupsRef.current.push(d4Group);
-
-      // --- Picking
-      const raycaster = new THREE.Raycaster();
-      const mouse = new THREE.Vector2();
-
-      const setMouseFromEvent = (event: MouseEvent) => {
-        const rect = containerRef.current?.getBoundingClientRect();
-        if (!rect) return;
-
-        const xPx = event.clientX - rect.left;
-        const yPx = event.clientY - rect.top;
-
-        mousePosRef.current.x = xPx;
-        mousePosRef.current.y = yPx;
-
-        mouse.x = (xPx / rect.width) * 2 - 1;
-        mouse.y = -(yPx / rect.height) * 2 + 1;
-
-        mouseNdcRef.current.set(mouse.x, mouse.y);
-        raycaster.setFromCamera(mouse, camera);
-      };
-
-      const pickDiceGroup = (): THREE.Object3D | null => {
-        const hits = raycaster.intersectObjects(diceGroupsRef.current, true);
-        if (!hits.length) return null;
-
-        let obj: THREE.Object3D | null = hits[0].object;
-        while (obj && !(obj.userData as any)?.cardId && obj.parent) obj = obj.parent;
-        return (obj && (obj.userData as any)?.cardId) ? obj : null;
-      };
-
-      const onMouseMove = (event: MouseEvent) => {
-        setMouseFromEvent(event);
-
-        if (dragRef.current.active && dragRef.current.object) {
-          const dx = event.clientX - dragRef.current.prevMouse.x;
-          const dy = event.clientY - dragRef.current.prevMouse.y;
-
-          dragRef.current.object.rotation.y += dx * 0.01;
-          dragRef.current.object.rotation.x += dy * 0.01;
-          (dragRef.current.object.userData as any).baseRot = dragRef.current.object.rotation.clone();
-          dragRef.current.prevMouse = { x: event.clientX, y: event.clientY };
-          return;
+    const write = () => {
+      const hp = hubPos.current;
+      (["dev", "art"] as const).forEach((k) => {
+        const el = hubRefs.current[k];
+        if (el) el.style.transform = `translate(${hp.x}px, ${hp.y}px)`;
+      });
+      items.forEach((it, i) => {
+        const p = itemPos.current[i];
+        const v = itemVel.current[i];
+        const sc = itemScale.current[i];
+        // Tilt with speed, so moving it shakes the pictures.
+        const tilt = Math.max(-9, Math.min(9, v.x * 0.45 - v.y * 0.15));
+        const el = itemRefs.current[i];
+        if (el) {
+          el.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${tilt}deg) scale(${sc})`;
+          el.style.zIndex = i === hovered.current ? "15" : "10";
         }
-
-        needsPickRef.current = true;
-      };
-
-      const onMouseDown = (event: MouseEvent) => {
-        setMouseFromEvent(event);
-        const g = pickDiceGroup();
-        if (!g) return;
-
-        dragRef.current.active = true;
-        dragRef.current.object = g;
-        dragRef.current.prevMouse = { x: event.clientX, y: event.clientY };
-        event.preventDefault();
-      };
-
-      const onMouseUp = () => {
-        dragRef.current.active = false;
-        dragRef.current.object = null;
-      };
-
-      const onClick = () => {
-        if (dragRef.current.active) return;
-        if (!hoveredCardIdRef.current) return;
-
-        const card = cards.find((c) => c.id === hoveredCardIdRef.current);
-        if (card) router.push(card.route);
-      };
-
-      const onContextMenu = (e: MouseEvent) => e.preventDefault();
-
-      containerNow.addEventListener("mousemove", onMouseMove);
-      containerNow.addEventListener("mousedown", onMouseDown);
-      containerNow.addEventListener("click", onClick);
-      containerNow.addEventListener("contextmenu", onContextMenu);
-      window.addEventListener("mouseup", onMouseUp);
-
-      // --- Hover preview / animation loop
-      const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-      const easeOutBack = (t: number) => {
-        const c1 = 1.70158;
-        const c3 = c1 + 1;
-        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-      };
-      const easeInOutQuad = (t: number) =>
-        t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-
-      const ENTER_MS = 220;
-      const EXIT_MS = 140;
-
-      let animationId: number | null = null;
-      let isAnimating = true;
-
-      const HOVER_SCALE = 1.05;
-      const ROT_FOLLOW_STRENGTH_X = 0.35;
-      const ROT_FOLLOW_STRENGTH_Y = 0.55;
-      const ROT_LERP = 0.12;
-
-      const animate = () => {
-        if (!isAnimating) return;
-        animationId = window.requestAnimationFrame(animate);
-
-        const now = performance.now();
-
-        if (needsPickRef.current && !dragRef.current.active) {
-          needsPickRef.current = false;
-
-          const g = pickDiceGroup();
-          const nextId = g ? ((g.userData as any).cardId as Card["id"]) : null;
-
-          if (nextId !== hoveredCardIdRef.current) {
-            const anim = hoverAnimRef.current;
-
-            if (nextId) {
-              anim.visible = true;
-              anim.currentId = nextId;
-              anim.enterStart = now;
-              anim.exiting = false;
-
-              const nextCard = cards.find((c) => c.id === nextId);
-              setHoverPreviewSrc(nextCard?.preview || "/about_me.gif");
-            } else if (anim.visible) {
-              anim.exitStart = now;
-              anim.exiting = true;
-            }
-
-            setHoveredCardId(nextId);
-          }
+        const line = lineRefs.current[i];
+        if (line) {
+          const a = anchors.current[it.hub];
+          const ax = a.x + hp.x;
+          const ay = a.y + hp.y;
+          const bx = fit.ox + it.x * fit.s + p.x;
+          const by = fit.oy + it.y * fit.s + p.y;
+          // Start where the line leaves the oval around the word.
+          const dx = bx - ax;
+          const dy = by - ay;
+          const k = 1 / Math.sqrt((dx * dx) / (a.rx * a.rx) + (dy * dy) / (a.ry * a.ry) || 1);
+          line.setAttribute("x1", String(ax + dx * Math.min(k, 1)));
+          line.setAttribute("y1", String(ay + dy * Math.min(k, 1)));
+          line.setAttribute("x2", String(bx));
+          line.setAttribute("y2", String(by));
         }
-
-        const hoveredId = hoveredCardIdRef.current;
-        const mouseNdc = mouseNdcRef.current;
-
-        for (const g of diceGroupsRef.current) {
-          const gId = (g.userData as any).cardId as Card["id"];
-          const isHover = hoveredId && gId === hoveredId && !dragRef.current.active;
-
-          const targetScale = isHover ? HOVER_SCALE : 1.0;
-          g.scale.x += (targetScale - g.scale.x) * 0.12;
-          g.scale.y += (targetScale - g.scale.y) * 0.12;
-          g.scale.z += (targetScale - g.scale.z) * 0.12;
-
-          const base: THREE.Euler =
-            ((g.userData as any).baseRot as THREE.Euler) || new THREE.Euler();
-
-          const targetRotX = base.x + -mouseNdc.y * ROT_FOLLOW_STRENGTH_X;
-          const targetRotY = base.y + mouseNdc.x * ROT_FOLLOW_STRENGTH_Y;
-
-          if (isHover) {
-            g.rotation.x += (targetRotX - g.rotation.x) * ROT_LERP;
-            g.rotation.y += (targetRotY - g.rotation.y) * ROT_LERP;
-          } else {
-            g.rotation.x += (base.x - g.rotation.x) * ROT_LERP;
-            g.rotation.y += (base.y - g.rotation.y) * ROT_LERP;
-            g.rotation.z += (base.z - g.rotation.z) * ROT_LERP;
-          }
-        }
-
-        const hoverEl = hoverElRef.current;
-        if (hoverEl) {
-          const anim = hoverAnimRef.current;
-
-          let show = anim.visible;
-          let opacity = 0;
-          let scale = 1;
-
-          if (show && !anim.exiting) {
-            const t = clamp01((now - anim.enterStart) / ENTER_MS);
-            opacity = t;
-            scale = easeOutBack(t);
-          } else if (show && anim.exiting) {
-            const t = clamp01((now - anim.exitStart) / EXIT_MS);
-            opacity = 1 - easeInOutQuad(t);
-            scale = 1;
-            if (t >= 1) {
-              anim.visible = false;
-              anim.exiting = false;
-              anim.currentId = null;
-              show = false;
-            }
-          }
-
-          const wobble = Math.sin(now / 170) * 0.8;
-          const tilt = Math.sin(now / 260) * 0.5;
-
-          const { x, y } = mousePosRef.current;
-          hoverEl.style.left = `${x}px`;
-          hoverEl.style.top = `${y}px`;
-          hoverEl.style.opacity = `${opacity}`;
-          hoverEl.style.transform = `translate(-50%, -210px) scale(${scale}) rotate(${wobble}deg) rotateX(${tilt}deg)`;
-          hoverEl.style.display = show ? "block" : "none";
-        }
-
-        renderer.render(scene, camera);
-      };
-
-      animate();
-
-      const handleResize = () => {
-        const c = containerRef.current;
-        if (!c) return;
-        if (c.clientWidth === 0 || c.clientHeight === 0) return;
-
-        camera.aspect = c.clientWidth / c.clientHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(c.clientWidth, c.clientHeight);
-      };
-      window.addEventListener("resize", handleResize);
-
-      setSceneReady(true);
-
-      // --- cleanup
-      return () => {
-        isAnimating = false;
-        window.removeEventListener("resize", handleResize);
-        window.removeEventListener("mouseup", onMouseUp);
-
-        containerNow.removeEventListener("mousemove", onMouseMove);
-        containerNow.removeEventListener("mousedown", onMouseDown);
-        containerNow.removeEventListener("click", onClick);
-        containerNow.removeEventListener("contextmenu", onContextMenu);
-
-        if (animationId) window.cancelAnimationFrame(animationId);
-
-        d6Geo.dispose();
-        d20Geo.dispose();
-        d4Geo.dispose();
-        d6Mat.dispose();
-        d20Mat.dispose();
-        d4Mat.dispose();
-
-        renderer.dispose();
-        if (containerRef.current && renderer.domElement) {
-          try {
-            containerRef.current.removeChild(renderer.domElement);
-          } catch {
-            // ignore
-          }
-        }
-
-        sceneRef.current = null;
-        cameraRef.current = null;
-        rendererRef.current = null;
-        diceGroupsRef.current = [];
-      };
+      });
     };
 
+    const tick = () => {
+      const t = target.current;
+      const hv = dragging.current ? -1 : hovered.current;
+      let busy = dragging.current;
+
+      // Where each picture wants to be, and how big, given the hover.
+      const goals = items.map((it, i) => {
+        if (hv < 0) return { x: t.x, y: t.y, s: 1 };
+        if (i === hv) return { x: t.x, y: t.y, s: HOVER_SCALE };
+        const h = items[hv];
+        const dx = it.x - h.x;
+        const dy = it.y - h.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const f = Math.exp(-d / REACH);
+        const push = PUSH * f * fit.s;
+        return { x: t.x + (dx / d) * push, y: t.y + (dy / d) * push, s: 1 - SHRINK * f };
+      });
+
+      if (reduce) {
+        hubPos.current = { ...t };
+        goals.forEach((g, i) => {
+          itemPos.current[i] = { x: g.x, y: g.y };
+          itemVel.current[i] = { x: 0, y: 0 };
+          itemScale.current[i] = g.s;
+        });
+      } else {
+        const step = (p: Vec, v: Vec, gx: number, gy: number, k: number, damp: number) => {
+          v.x = (v.x + (gx - p.x) * k) * damp;
+          v.y = (v.y + (gy - p.y) * k) * damp;
+          p.x += v.x;
+          p.y += v.y;
+          if (Math.abs(gx - p.x) + Math.abs(gy - p.y) + Math.abs(v.x) + Math.abs(v.y) > 0.05) busy = true;
+          else {
+            p.x = gx;
+            p.y = gy;
+            v.x = 0;
+            v.y = 0;
+          }
+        };
+        // Words follow closely; pictures lag behind and wobble as they settle.
+        step(hubPos.current, hubVel.current, t.x, t.y, 0.2, 0.74);
+        items.forEach((it, i) => {
+          const g = goals[i];
+          step(itemPos.current[i], itemVel.current[i], g.x, g.y, it.lag, 0.86);
+          const sc = itemScale.current[i];
+          const next = sc + (g.s - sc) * 0.16;
+          if (Math.abs(g.s - next) > 0.001) busy = true;
+          itemScale.current[i] = Math.abs(g.s - next) > 0.001 ? next : g.s;
+        });
+      }
+      write();
+      raf.current = busy ? requestAnimationFrame(tick) : null;
+    };
+
+    kick.current = () => {
+      if (raf.current === null) raf.current = requestAnimationFrame(tick);
+    };
+    write();
     return () => {
-      window.clearTimeout(initTimeout);
-      if (cleanupFn) cleanupFn();
+      if (raf.current !== null) cancelAnimationFrame(raf.current);
+      raf.current = null;
     };
-  }, [cards, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, fit]);
 
-  const hoveredCard = hoveredCardId ? cards.find((c) => c.id === hoveredCardId) : null;
+  const setHover = (i: number) => {
+    if (hovered.current === i) return;
+    hovered.current = i;
+    kick.current();
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    if (drag.current.id !== -1) return;
+    drag.current = { id: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false };
+    suppressClick.current = false;
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (e.pointerId !== d.id) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.moved) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      d.moved = true;
+      suppressClick.current = true;
+      dragging.current = true;
+      // Capture only once it's really a drag, so a plain click still opens the project.
+      viewportRef.current?.setPointerCapture(e.pointerId);
+      setGrabbing(true);
+    }
+    target.current = { x: dx, y: dy };
+    kick.current();
+  };
+
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (e.pointerId !== drag.current.id) return;
+    drag.current.id = -1;
+    dragging.current = false;
+    setGrabbing(false);
+    // Snap back home.
+    target.current = { x: 0, y: 0 };
+    kick.current();
+  };
+
+  const onOpenCheck = (e: React.MouseEvent) => {
+    if (suppressClick.current) {
+      e.preventDefault();
+      suppressClick.current = false;
+    }
+  };
+
+  const wordStyle: React.CSSProperties = {
+    fontWeight: "normal",
+    color: "#2d2d2d",
+    fontFamily: "'Maragsa', serif",
+    lineHeight: 1,
+  };
+  const iconStyle: React.CSSProperties = { imageRendering: "pixelated", userSelect: "none", pointerEvents: "none" };
+  const icon = Math.round(90 * fit.word);
 
   return (
-    <div
-      style={{
-        backgroundColor: "#f2ede7",
-        minHeight: "40vh",
-        position: "relative",
-        zIndex: 0,
-        isolation: "isolate",
-      }}
-    >
+    <div className="flex h-dvh flex-col overflow-hidden" style={{ backgroundColor: "#f2ede7" }}>
       <Navbar />
 
-      {/* HERO (dice + labels + Three.js hover cards) */}
       <div
-        style={{
-          position: "relative",
-          height: "85vh",
-          width: "100%",
-          overflow: "hidden",
-        }}
+        ref={viewportRef}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        className={`relative min-h-0 flex-1 select-none overflow-hidden ${grabbing ? "cursor-grabbing" : "cursor-grab"}`}
+        style={{ touchAction: "none" }}
       >
-        {/* Developer label */}
-        <div
-          style={{
-            position: "absolute",
-            top: "5%",
-            left: "15%",
-            display: "flex",
-            alignItems: "baseline",
-            gap: "12px",
-            fontSize: "72px",
-            fontWeight: "normal",
-            color: "#2d2d2d",
-            fontFamily: "'Maragsa', serif",
-            zIndex: 50,
-            pointerEvents: "auto",
-          }}
-        >
-          <HoverWord
-            text="Developer"
-            style={{
-              fontSize: "72px",
-              fontWeight: "normal",
-              color: "#2d2d2d",
-              fontFamily: "'Maragsa', serif",
-            }}
-          />
+        {/* Faint lines from each word to its projects */}
+        <svg aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-full w-full overflow-visible">
+          <g stroke="#2d2d2d" strokeOpacity="0.22" strokeWidth="1">
+            {items.map((it, i) => (
+              <line
+                key={it.title}
+                ref={(el) => {
+                  lineRefs.current[i] = el;
+                }}
+              />
+            ))}
+          </g>
+        </svg>
 
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "baseline",
-              transform: "translateY(20px) translateX(-30px)",
-            }}
-          >
-            <Image
-              src="/pix_cursor.png"
-              alt=""
-              width={90}
-              height={90}
-              priority
-              style={{
-                imageRendering: "pixelated",
-                userSelect: "none",
-                pointerEvents: "none",
+        {items.map((it, i) => {
+          const external = isExternal(it.href);
+          return (
+            <Link
+              key={it.title}
+              ref={(el) => {
+                itemRefs.current[i] = el;
               }}
-            />
-          </span>
-        </div>
-
-        {/* Artist label */}
-        <div
-          style={{
-            position: "absolute",
-            bottom: "10%",
-            right: "15%",
-            display: "flex",
-            alignItems: "baseline",
-            gap: "12px",
-            fontSize: "72px",
-            fontWeight: "normal",
-            color: "#2d2d2d",
-            fontFamily: "Maragsa, serif",
-            zIndex: 50,
-            pointerEvents: "auto",
-          }}
-        >
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "baseline",
-              transform: "translateY(20px) translateX(15px)",
-            }}
-          >
-            <Image
-              src="/pix_star.png"
-              alt=""
-              width={90}
-              height={90}
-              priority
-              style={{
-                imageRendering: "pixelated",
-                userSelect: "none",
-                pointerEvents: "none",
+              href={it.href}
+              aria-label={`${it.title}${external ? " (opens in a new tab)" : ""}`}
+              draggable={false}
+              onClick={onOpenCheck}
+              onPointerEnter={(e) => {
+                if (e.pointerType === "mouse") setHover(i);
               }}
-            />
-          </span>
-
-          <HoverWord
-            text="Artist"
-            style={{
-              fontSize: "72px",
-              fontWeight: "normal",
-              color: "#2d2d2d",
-              fontFamily: "Maragsa, serif",
-            }}
-          />
-        </div>
-
-        {/* 3D Scene (fills hero) */}
-        <div
-          ref={containerRef}
-          style={{
-            position: "absolute",
-            inset: 0,
-            cursor: hoveredCardId ? "grab" : "default",
-            zIndex: 0,
-            opacity: sceneReady ? 1 : 0,
-            transition: "opacity 0.25s ease-in",
-          }}
-        />
-
-        {/* Hover preview for the dice */}
-        <div
-          ref={hoverElRef}
-          style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            width: 320,
-            zIndex: 999,
-            pointerEvents: "none",
-            display: "none",
-            opacity: 0,
-            transform: "translate(-50%, -210px) scale(0.98)",
-            transformOrigin: "50% 90%",
-            willChange: "transform,left,top,opacity",
-            filter: "drop-shadow(0 18px 40px rgba(0,0,0,0.18))",
-          }}
-        >
-          <div style={{ width: "100%", borderRadius: 16, overflow: "hidden" }}>
-            <Image
-              src={hoverPreviewSrc}
-              alt={hoveredCard ? hoveredCard.title : "Hover preview"}
-              width={120}
-              height={120}
-              unoptimized
-              priority
+              onPointerLeave={() => setHover(-1)}
+              onFocus={() => setHover(i)}
+              onBlur={() => setHover(-1)}
+              {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              className="group absolute z-10 block outline-none"
               style={{
-                width: "80%",
-                height: "auto",
-                display: "block",
-                userSelect: "none",
+                left: fit.ox + (it.x - it.w / 2) * fit.s,
+                top: fit.oy + (it.y - it.h / 2) * fit.s,
+                width: it.w * fit.s,
+                // Scale and tilt around the picture's centre, not the caption's.
+                transformOrigin: `${(it.w * fit.s) / 2}px ${(it.h * fit.s) / 2}px`,
               }}
-            />
+            >
+              <div
+                className="relative overflow-hidden rounded-[3px] group-focus-visible:ring-2 group-focus-visible:ring-[#d55555]"
+                style={{ height: it.h * fit.s }}
+              >
+                <Image src={it.image} alt="" fill sizes="340px" draggable={false} className="pointer-events-none object-cover" />
+              </div>
+              {/* Title, shown on hover, on a label so it stays readable over other pictures */}
+              <p
+                className={`pointer-events-none absolute z-10 w-max ${
+                  // Bottom row: put the title above the picture so it stays on screen.
+                  it.y + it.h / 2 > layout.H * 0.85 ? "bottom-full mb-1" : "top-full mt-1"
+                } max-w-[22rem] rounded-[2px] bg-[#f2ede7] px-1.5 py-0.5 text-[13px] leading-snug text-[#2d2d2d] opacity-0 shadow-[0_1px_0_rgba(45,45,45,0.08)] group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:transition-opacity motion-safe:duration-200 ${
+                  it.x > layout.W * 0.62 ? "right-0 text-right" : "left-0"
+                }`}
+              >
+                {it.title}
+              </p>
+            </Link>
+          );
+        })}
+
+        {/* Developer, top left */}
+        <div
+          ref={(el) => {
+            hubRefs.current.dev = el;
+          }}
+          className="absolute z-20"
+          style={{ top: fit.dev.top, left: fit.dev.left }}
+        >
+          <div className="flex items-baseline whitespace-nowrap" style={{ gap: 12 * fit.word }}>
+            <HoverWord text="Developer" style={{ ...wordStyle, fontSize: 72 * fit.word }} />
+            <span style={{ display: "inline-flex", transform: `translate(${-30 * fit.word}px, ${20 * fit.word}px)` }}>
+              <Image src="/pix_cursor.png" alt="" width={icon} height={icon} priority style={iconStyle} />
+            </span>
           </div>
         </div>
 
+        {/* Artist, bottom right */}
+        <div
+          ref={(el) => {
+            hubRefs.current.art = el;
+          }}
+          className="absolute z-20"
+          style={{ bottom: fit.art.bottom, right: fit.art.right }}
+        >
+          <div className="flex items-baseline whitespace-nowrap" style={{ gap: 12 * fit.word }}>
+            <span style={{ display: "inline-flex", transform: `translate(${15 * fit.word}px, ${20 * fit.word}px)` }}>
+              <Image src="/pix_star.png" alt="" width={icon} height={icon} priority style={iconStyle} />
+            </span>
+            <HoverWord text="Artist" style={{ ...wordStyle, fontSize: 72 * fit.word }} />
+          </div>
+        </div>
       </div>
-
     </div>
   );
-};
-
-export default DiceHomepage;
+}
